@@ -51,7 +51,7 @@ $kit = "$dist\stage\creator-kit"
 New-Item -ItemType Directory -Force "$kit\envtool" | Out-Null
 Copy-Item "$root\tools\envtool\bin\Release\net472\envtool.exe", "$root\tools\envtool\bin\Release\net472\Newtonsoft.Json.dll" "$kit\envtool"
 Copy-Item "$root\docs", "$root\examples" $kit -Recurse
-Copy-Item "$root\README.md" $kit
+Copy-Item "$root\README.md", "$root\LICENSE" $kit
 Compress-Archive -Path "$kit\*" -DestinationPath "$dist\CustomEnvironments-$modVersion-creator-kit.zip"
 
 Remove-Item "$dist\stage" -Recurse -Force

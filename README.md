@@ -98,3 +98,7 @@ standard level).
   and cannot have a texture.
 - Mods that draw their own floor or platform are not hidden.
 - Uploading a map that contains the extra files to BeatSaver has not been tried.
+
+## License
+
+[GPL-3.0](LICENSE).
