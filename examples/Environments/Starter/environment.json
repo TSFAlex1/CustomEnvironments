@@ -1,0 +1,88 @@
+{
+  "formatVersion": 1,
+  "id": "example.starter",
+  "name": "Starter",
+  "author": "You",
+  "version": "1.0.0",
+  "description": "The smallest useful environment: copy this folder and start changing it.",
+  "materials": {
+    "floor": {
+      "type": "solid",
+      "color": "#222838"
+    },
+    "light": {
+      "type": "glow",
+      "color": "#FFFFFF"
+    }
+  },
+  "objects": [
+    {
+      "id": "floor",
+      "type": "plane",
+      "material": "floor",
+      "position": [
+        0,
+        -0.75,
+        20
+      ],
+      "size": [
+        8,
+        40
+      ]
+    },
+    {
+      "id": "posts",
+      "type": "box",
+      "material": "light",
+      "position": [
+        -4,
+        1,
+        6
+      ],
+      "size": [
+        0.2,
+        3,
+        0.2
+      ],
+      "repeat": {
+        "count": 6,
+        "offset": [
+          0,
+          0,
+          5
+        ]
+      },
+      "light": {
+        "channel": "backLights",
+        "idleIntensity": 0.4
+      }
+    },
+    {
+      "id": "orb",
+      "type": "sphere",
+      "material": "light",
+      "position": [
+        3.5,
+        2,
+        12
+      ],
+      "radius": 0.7,
+      "light": {
+        "channel": "ringLights",
+        "idleIntensity": 0.4,
+        "idleColor": "@color0"
+      },
+      "reactions": [
+        {
+          "on": "ringRotation",
+          "mode": "pulse",
+          "scale": [
+            1.6,
+            1.6,
+            1.6
+          ]
+        }
+      ]
+    }
+  ]
+}

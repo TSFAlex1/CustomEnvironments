@@ -1,0 +1,101 @@
+{
+  "formatVersion": 1,
+  "events": [
+    {
+      "beat": 16,
+      "target": "gate",
+      "type": "visibility",
+      "to": true
+    },
+    {
+      "beat": 16,
+      "duration": 8,
+      "target": "gate",
+      "type": "move",
+      "to": [
+        0,
+        0,
+        34
+      ],
+      "easing": "outBack"
+    },
+    {
+      "beat": 24,
+      "duration": 2,
+      "target": "#strips",
+      "type": "color",
+      "to": "#35FF9A"
+    },
+    {
+      "beat": 24,
+      "duration": 1,
+      "target": "#strips",
+      "type": "intensity",
+      "to": 1.4
+    },
+    {
+      "beat": 32,
+      "duration": 4,
+      "target": "crystals",
+      "type": "move",
+      "to": [
+        0,
+        1.2,
+        0
+      ],
+      "easing": "inOutCubic"
+    },
+    {
+      "beat": 40,
+      "duration": 2,
+      "target": "#strips",
+      "type": "reset",
+      "easing": "inOutSine"
+    },
+    {
+      "beat": 48,
+      "duration": 8,
+      "target": "rings",
+      "type": "scale",
+      "to": [
+        1.35,
+        1.35,
+        1
+      ],
+      "easing": "inOutSine",
+      "staggerBeats": 0.25
+    },
+    {
+      "beat": 56,
+      "duration": 8,
+      "target": "gate",
+      "type": "move",
+      "to": [
+        0,
+        -9,
+        34
+      ],
+      "easing": "inCubic"
+    },
+    {
+      "beat": 64,
+      "target": "gate",
+      "type": "visibility",
+      "to": false
+    },
+    {
+      "beat": 64,
+      "duration": 4,
+      "target": "rings",
+      "type": "reset",
+      "easing": "inOutSine"
+    },
+    {
+      "beat": 64,
+      "duration": 4,
+      "target": "crystals",
+      "type": "reset",
+      "easing": "inOutSine"
+    }
+  ]
+}

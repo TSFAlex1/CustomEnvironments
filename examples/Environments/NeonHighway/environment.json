@@ -1,0 +1,609 @@
+{
+  "formatVersion": 1,
+  "id": "example.neon-highway",
+  "name": "Neon Highway",
+  "author": "Custom Environments",
+  "version": "1.0.0",
+  "description": "Rings, rails, lasers and floating crystals. Uses every light channel.",
+  "requires": [
+    "textures",
+    "objMeshes",
+    "movementEvents"
+  ],
+  "materials": {
+    "dark": {
+      "type": "solid",
+      "color": "#161B2B",
+      "shading": 0.7
+    },
+    "road": {
+      "type": "solid",
+      "color": "#FFFFFF",
+      "texture": "textures/grid.png",
+      "tiling": [
+        6,
+        90
+      ],
+      "shading": 0
+    },
+    "neon": {
+      "type": "glow",
+      "color": "#FFFFFF",
+      "glow": 0.9
+    },
+    "accent": {
+      "type": "glow",
+      "color": "@color1",
+      "glow": 0.5
+    },
+    "crystal": {
+      "type": "solid",
+      "color": "#8E7CFF",
+      "shading": 0.8
+    }
+  },
+  "objects": [
+    {
+      "id": "road",
+      "type": "plane",
+      "material": "road",
+      "position": [
+        0,
+        -0.75,
+        45
+      ],
+      "size": [
+        6,
+        90
+      ]
+    },
+    {
+      "id": "curbLeft",
+      "type": "box",
+      "material": "neon",
+      "position": [
+        -3.15,
+        -0.65,
+        45
+      ],
+      "size": [
+        0.12,
+        0.12,
+        90
+      ],
+      "light": {
+        "channel": "leftLasers",
+        "idleIntensity": 0.35,
+        "idleColor": "@color0"
+      }
+    },
+    {
+      "id": "curbRight",
+      "type": "box",
+      "material": "neon",
+      "position": [
+        3.15,
+        -0.65,
+        45
+      ],
+      "size": [
+        0.12,
+        0.12,
+        90
+      ],
+      "light": {
+        "channel": "rightLasers",
+        "idleIntensity": 0.35,
+        "idleColor": "@color1"
+      }
+    },
+    {
+      "id": "pillars",
+      "type": "group",
+      "position": [
+        0,
+        0,
+        9
+      ],
+      "repeat": {
+        "count": 9,
+        "offset": [
+          0,
+          0,
+          8
+        ]
+      },
+      "children": [
+        {
+          "id": "pillarLeft",
+          "type": "box",
+          "material": "dark",
+          "position": [
+            -6.5,
+            1.5,
+            0
+          ],
+          "size": [
+            0.8,
+            5,
+            0.8
+          ]
+        },
+        {
+          "id": "pillarRight",
+          "type": "box",
+          "material": "dark",
+          "position": [
+            6.5,
+            1.5,
+            0
+          ],
+          "size": [
+            0.8,
+            5,
+            0.8
+          ]
+        },
+        {
+          "id": "stripLeft",
+          "type": "box",
+          "material": "neon",
+          "position": [
+            -6.05,
+            1.5,
+            0
+          ],
+          "size": [
+            0.08,
+            4.6,
+            0.08
+          ],
+          "tags": [
+            "strips"
+          ],
+          "light": {
+            "channel": "backLights",
+            "idleIntensity": 0.2,
+            "delayPerIndexSeconds": 0.04
+          }
+        },
+        {
+          "id": "stripRight",
+          "type": "box",
+          "material": "neon",
+          "position": [
+            6.05,
+            1.5,
+            0
+          ],
+          "size": [
+            0.08,
+            4.6,
+            0.08
+          ],
+          "tags": [
+            "strips"
+          ],
+          "light": {
+            "channel": "backLights",
+            "idleIntensity": 0.2,
+            "delayPerIndexSeconds": 0.04
+          }
+        }
+      ]
+    },
+    {
+      "id": "rings",
+      "type": "group",
+      "position": [
+        0,
+        2.5,
+        22
+      ],
+      "repeat": {
+        "count": 10,
+        "offset": [
+          0,
+          0,
+          5
+        ],
+        "rotate": [
+          0,
+          0,
+          9
+        ]
+      },
+      "reactions": [
+        {
+          "on": "ringRotation",
+          "mode": "step",
+          "rotate": [
+            0,
+            0,
+            45
+          ],
+          "durationSeconds": 1.6,
+          "staggerSeconds": 0.06,
+          "easing": "outCubic"
+        },
+        {
+          "on": "ringZoom",
+          "mode": "toggle",
+          "perIndexMove": [
+            0,
+            0,
+            1.4
+          ],
+          "durationSeconds": 1.2,
+          "easing": "inOutSine"
+        }
+      ],
+      "children": [
+        {
+          "id": "ring",
+          "type": "ring",
+          "material": "dark",
+          "radius": 6.5,
+          "thickness": 0.35,
+          "segments": 4
+        },
+        {
+          "id": "ringLight",
+          "type": "ring",
+          "material": "neon",
+          "radius": 6.2,
+          "thickness": 0.07,
+          "segments": 4,
+          "light": {
+            "channel": "ringLights",
+            "idleIntensity": 0.15
+          }
+        }
+      ]
+    },
+    {
+      "id": "lasersLeft",
+      "type": "group",
+      "position": [
+        -11,
+        -1,
+        30
+      ],
+      "repeat": {
+        "count": 5,
+        "offset": [
+          0,
+          0,
+          6
+        ]
+      },
+      "children": [
+        {
+          "id": "laserLeftArm",
+          "type": "group",
+          "reactions": [
+            {
+              "on": "leftLaserSpeed",
+              "mode": "spin",
+              "rotate": [
+                0,
+                0,
+                14
+              ],
+              "perIndexRotate": [
+                0,
+                0,
+                3
+              ]
+            }
+          ],
+          "children": [
+            {
+              "id": "laserLeft",
+              "type": "cylinder",
+              "material": "neon",
+              "position": [
+                0,
+                7,
+                0
+              ],
+              "radius": 0.06,
+              "height": 14,
+              "segments": 8,
+              "light": "leftLasers"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lasersRight",
+      "type": "group",
+      "position": [
+        11,
+        -1,
+        30
+      ],
+      "repeat": {
+        "count": 5,
+        "offset": [
+          0,
+          0,
+          6
+        ]
+      },
+      "children": [
+        {
+          "id": "laserRightArm",
+          "type": "group",
+          "reactions": [
+            {
+              "on": "rightLaserSpeed",
+              "mode": "spin",
+              "rotate": [
+                0,
+                0,
+                -14
+              ],
+              "perIndexRotate": [
+                0,
+                0,
+                -3
+              ]
+            }
+          ],
+          "children": [
+            {
+              "id": "laserRight",
+              "type": "cylinder",
+              "material": "neon",
+              "position": [
+                0,
+                7,
+                0
+              ],
+              "radius": 0.06,
+              "height": 14,
+              "segments": 8,
+              "light": "rightLasers"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sun",
+      "type": "group",
+      "position": [
+        0,
+        9,
+        80
+      ],
+      "children": [
+        {
+          "id": "sunCore",
+          "type": "ring",
+          "material": "neon",
+          "radius": 5,
+          "thickness": 1.1,
+          "segments": 32,
+          "light": {
+            "channel": "centerLights",
+            "idleIntensity": 0.3,
+            "idleColor": "@color0"
+          }
+        },
+        {
+          "id": "sunHalo",
+          "type": "ring",
+          "material": "accent",
+          "radius": 8,
+          "thickness": 0.15,
+          "segments": 6,
+          "reactions": [
+            {
+              "on": "beat",
+              "every": 1,
+              "mode": "pulse",
+              "scale": [
+                1.12,
+                1.12,
+                1
+              ],
+              "durationSeconds": 0.35
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "crystals",
+      "type": "group",
+      "children": [
+        {
+          "id": "crystalLeft",
+          "type": "mesh",
+          "mesh": "models/crystal.obj",
+          "material": "crystal",
+          "position": [
+            -6.2,
+            1.6,
+            11
+          ],
+          "reactions": [
+            {
+              "on": "boost",
+              "mode": "toggle",
+              "scale": [
+                1.5,
+                1.5,
+                1.5
+              ],
+              "durationSeconds": 0.5,
+              "easing": "outBack"
+            }
+          ]
+        },
+        {
+          "id": "crystalRight",
+          "type": "mesh",
+          "mesh": "models/crystal.obj",
+          "material": "crystal",
+          "position": [
+            6.2,
+            1.6,
+            11
+          ],
+          "reactions": [
+            {
+              "on": "boost",
+              "mode": "toggle",
+              "scale": [
+                1.5,
+                1.5,
+                1.5
+              ],
+              "durationSeconds": 0.5,
+              "easing": "outBack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "type": "group",
+      "position": [
+        0,
+        -9,
+        34
+      ],
+      "visible": false,
+      "children": [
+        {
+          "id": "gateBar",
+          "type": "box",
+          "material": "neon",
+          "position": [
+            0,
+            5.5,
+            0
+          ],
+          "size": [
+            9,
+            0.3,
+            0.3
+          ],
+          "light": {
+            "channel": "centerLights",
+            "idleIntensity": 0.8,
+            "idleColor": "@white"
+          }
+        },
+        {
+          "id": "gateLeft",
+          "type": "box",
+          "material": "dark",
+          "position": [
+            -4.5,
+            2.5,
+            0
+          ],
+          "size": [
+            0.5,
+            6,
+            0.5
+          ]
+        },
+        {
+          "id": "gateRight",
+          "type": "box",
+          "material": "dark",
+          "position": [
+            4.5,
+            2.5,
+            0
+          ],
+          "size": [
+            0.5,
+            6,
+            0.5
+          ]
+        }
+      ]
+    }
+  ],
+  "eventLoopBeats": 8,
+  "events": [
+    {
+      "beat": 0,
+      "duration": 4,
+      "target": "crystalLeft",
+      "type": "move",
+      "to": [
+        -6.2,
+        2.1,
+        11
+      ],
+      "easing": "inOutSine"
+    },
+    {
+      "beat": 4,
+      "duration": 4,
+      "target": "crystalLeft",
+      "type": "move",
+      "to": [
+        -6.2,
+        1.6,
+        11
+      ],
+      "easing": "inOutSine"
+    },
+    {
+      "beat": 0,
+      "duration": 4,
+      "target": "crystalRight",
+      "type": "move",
+      "to": [
+        6.2,
+        1.1,
+        11
+      ],
+      "easing": "inOutSine"
+    },
+    {
+      "beat": 4,
+      "duration": 4,
+      "target": "crystalRight",
+      "type": "move",
+      "to": [
+        6.2,
+        1.6,
+        11
+      ],
+      "easing": "inOutSine"
+    },
+    {
+      "beat": 0,
+      "duration": 8,
+      "target": "crystalLeft",
+      "type": "spin",
+      "to": [
+        0,
+        45,
+        0
+      ]
+    },
+    {
+      "beat": 0,
+      "duration": 8,
+      "target": "crystalRight",
+      "type": "spin",
+      "to": [
+        0,
+        -45,
+        0
+      ]
+    }
+  ]
+}

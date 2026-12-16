@@ -1,0 +1,50 @@
+<bg xmlns="https://monkeymanboy.github.io/BSML-Docs/"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <vertical id="section" child-control-height="true" child-expand-height="false" spacing="0.5"
+            pref-width="90" horizontal-fit="PreferredSize" vertical-fit="PreferredSize">
+    <horizontal pref-width="90" bg="panel-top" pref-height="6" pad-left="3" pad-right="3">
+      <text text="Custom Environments" font-size="4" font-style="Bold" align="Center" />
+    </horizontal>
+    <horizontal spacing="2" pref-width="90">
+      <text id="status" text="" font-size="3" align="Left" overflow-mode="Ellipsis" pref-width="62" pref-height="8" word-wrapping="true" />
+      <button text="Browse" on-click="browse" pref-width="24" pref-height="8" />
+    </horizontal>
+  </vertical>
+
+  <modal id="browser" size-delta-x="120" size-delta-y="76" move-to-center="true" click-off-closes="true">
+    <vertical spacing="1" child-control-height="true" child-expand-height="false">
+      <text text="Custom Environments" font-size="5" font-style="Bold" align="Center" />
+      <horizontal spacing="3" child-control-width="true" child-expand-width="false">
+        <vertical pref-width="52" spacing="1">
+          <list id="env-list" select-cell="env-selected" pref-width="52" pref-height="40" cell-size="8" expand-cell="true" />
+          <horizontal spacing="2">
+            <page-button direction="Up" on-click="page-up" pref-width="20" />
+            <page-button direction="Down" on-click="page-down" pref-width="20" />
+          </horizontal>
+        </vertical>
+        <vertical pref-width="60" spacing="1" child-control-height="true" child-expand-height="false">
+          <text id="detail" text="" font-size="3" align="TopLeft" word-wrapping="true" overflow-mode="Ellipsis" pref-width="60" pref-height="30" />
+          <horizontal spacing="1">
+            <button id="use-button" text="Use" on-click="use" pref-width="29" pref-height="7" />
+            <button id="enable-button" text="Disable" on-click="toggle-enabled" pref-width="29" pref-height="7" />
+          </horizontal>
+          <horizontal spacing="1">
+            <button id="preview-button" text="Preview" on-click="preview" pref-width="29" pref-height="7" />
+            <button text="Preview level" on-click="preview-level" pref-width="29" pref-height="7" />
+          </horizontal>
+        </vertical>
+      </horizontal>
+      <horizontal spacing="2">
+        <toggle-setting text="Map environments" value="map-environments" on-change="set-map-environments" apply-on-change="true" pref-width="56"
+                        hover-hint="Load the environment a map asks for" />
+        <toggle-setting text="Use my pick" value="use-selected" on-change="set-use-selected" apply-on-change="true" pref-width="56"
+                        hover-hint="Use your chosen environment on maps that do not ask for one" />
+      </horizontal>
+      <horizontal spacing="2">
+        <toggle-setting text="Mod enabled" value="mod-enabled" on-change="set-mod-enabled" apply-on-change="true" pref-width="56" />
+        <button text="Reload files" on-click="reload" pref-width="28" pref-height="7" />
+        <button text="Close" on-click="close" pref-width="28" pref-height="7" />
+      </horizontal>
+    </vertical>
+  </modal>
+</bg>

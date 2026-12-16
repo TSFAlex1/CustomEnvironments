@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>10.0</LangVersion>
+    <AssemblyName>CustomEnvironments</AssemblyName>
+    <RootNamespace>CustomEnvironments</RootNamespace>
+    <Nullable>disable</Nullable>
+    <Version>1.0.0</Version>
+    <!-- Which game to build for: 1.40.8, 1.44.1 (default) or 1.47.0 -->
+    <GameVersion Condition="'$(GameVersion)'==''">1.44.1</GameVersion>
+    <!-- /p:SelfTest=true adds an automated in-game test. Never ship a build made with it. -->
+    <DefineConstants Condition="'$(SelfTest)'=='true'">$(DefineConstants);SELFTEST</DefineConstants>
+    <DebugType>embedded</DebugType>
+    <!-- Point this at your Beat Saber folder (or pass /p:BeatSaberDir=...) -->
+    <BeatSaberDir Condition="'$(BeatSaberDir)'==''">D:\BSManager\BSInstances\$(GameVersion)</BeatSaberDir>
+    <Managed>$(BeatSaberDir)\Beat Saber_Data\Managed</Managed>
+    <OutputPath>bin\$(GameVersion)\</OutputPath>
+    <OutputPath Condition="'$(SelfTest)'=='true'">bin\selftest-$(GameVersion)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <BaseIntermediateOutputPath>obj\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Core\*.cs" LinkBase="Core" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <GameDll Include="IPA.Loader;Main;DataModels;GameplayCore;BeatmapCore;HMUI;BeatSaber.ViewSystem;Colors;Tweening;BGLib.UnityExtension;Zenject;Zenject-usage;Unity.TextMeshPro;UnityEngine;UnityEngine.CoreModule;UnityEngine.UI;UnityEngine.UIModule;UnityEngine.ImageConversionModule;System.IO.Compression" />
+    <Reference Include="@(GameDll)"><HintPath>$(Managed)\%(Identity).dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="netstandard"><HintPath>$(Managed)\netstandard.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(BeatSaberDir)\Libs\0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Newtonsoft.Json"><HintPath>$(BeatSaberDir)\Libs\Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BSML"><HintPath>$(BeatSaberDir)\Plugins\BSML.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SiraUtil"><HintPath>$(BeatSaberDir)\Plugins\SiraUtil.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.ScreenCaptureModule" Condition="'$(SelfTest)'=='true'"><HintPath>$(Managed)\UnityEngine.ScreenCaptureModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SegmentedControl" Condition="'$(SelfTest)'=='true'"><HintPath>$(Managed)\SegmentedControl.dll</HintPath><Private>false</Private></Reference>
+    <EmbeddedResource Include="manifests\$(GameVersion).json" LogicalName="CustomEnvironments.manifest.json" />
+    <EmbeddedResource Include="UI\*.bsml" LogicalName="CustomEnvironments.%(Filename).bsml" />
+  </ItemGroup>
+</Project>

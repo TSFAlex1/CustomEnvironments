@@ -1,0 +1,11 @@
+{
+  "formatVersion": 1,
+  "environment": "neon-highway.bsenv",
+  "fallbackId": "example.neon-highway",
+  "events": "environment-events.json",
+  "difficulties": {
+    "Standard/Normal": {
+      "events": "environment-events.json"
+    }
+  }
+}
