@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <!-- Keeps the folder names of whoever builds out of the published binaries and their debug data. -->
+    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+    <!-- Source Link would write the local folder into the debug data. -->
+    <EnableSourceLink>false</EnableSourceLink>
+  </PropertyGroup>
+</Project>
