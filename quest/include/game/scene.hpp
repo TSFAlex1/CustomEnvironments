@@ -13,6 +13,7 @@
 #include "core/animator.hpp"
 #include "core/loader.hpp"
 #include "core/scene.hpp"
+#include "game/laser.hpp"
 
 namespace GlobalNamespace { struct DirectionalLight; }
 
@@ -51,6 +52,7 @@ private:
     std::vector<Keep<UnityEngine::Transform>> transforms_;
     std::vector<Keep<UnityEngine::Renderer>> renderers_;
     std::vector<Keep<UnityEngine::Component>> lights_;
+    std::vector<std::unique_ptr<LaserBeam>> lasers_;
     std::vector<Keep<UnityEngine::Mesh>> meshes_;
     Hold<UnityEngine::MaterialPropertyBlock> block_;
     Keep<UnityEngine::Transform> mirrorPlane_;

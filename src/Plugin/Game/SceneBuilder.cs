@@ -21,6 +21,7 @@ namespace CustomEnvironments.Game
         readonly NodeState[] applied;
         readonly bool[] painted;
         readonly DirectionalLight[] lights;
+        readonly LaserBeam[] lasers;
         readonly bool[] flat;
         readonly List<int> flatNodes = new List<int>();
         Color lightTint = new Color(0.3f, 0.3f, 0.3f);
@@ -51,6 +52,7 @@ namespace CustomEnvironments.Game
             applied = new NodeState[count];
             painted = new bool[count];
             lights = new DirectionalLight[count];
+            lasers = new LaserBeam[count];
             flat = new bool[count];
 
             try
@@ -71,14 +73,18 @@ namespace CustomEnvironments.Game
                         continue;
                     }
 
+                    var isLaser = node.Def.Type == ShapeType.Laser;
+                    if (isLaser && (lasers[node.Index] = LaserBeam.Create(go.transform, node.Def.Length, node.Def.Width, node.Def.Fog)) != null) continue;
+
                     if (!shared.TryGetValue(node.Def, out var mesh)) shared[node.Def] = mesh = CreateMesh(node.Def);
                     go.AddComponent<MeshFilter>().sharedMesh = mesh;
                     var renderer = go.AddComponent<MeshRenderer>();
-                    renderer.sharedMaterial = materials.Get(node.Def.Material);
+                    renderer.sharedMaterial = isLaser ? materials.LaserStandIn() : materials.Get(node.Def.Material);
                     renderer.shadowCastingMode = ShadowCastingMode.Off;
                     renderer.receiveShadows = false;
                     renderers[node.Index] = renderer;
-                    go.layer = Layers.For(env.Definition.Materials.TryGetValue(node.Def.Material ?? "", out var kind) ? kind.Kind : MaterialKind.Unlit);
+                    go.layer = Layers.For(env.Definition.Materials.TryGetValue(node.Def.Material ?? "", out var kind) ? kind.Kind
+                        : isLaser ? MaterialKind.Glow : MaterialKind.Unlit);
                     if (kind != null && materials.IsFlatLit(kind.Name)) { flat[node.Index] = true; flatNodes.Add(node.Index); }
                     if (MirrorPlane == null && kind != null && kind.Kind == MaterialKind.Mirror
                         && Mirrors.Attach(go, renderer, materials.GetMirror(kind.Name), materials.Get(kind.Name)) != null)
@@ -178,6 +184,11 @@ namespace CustomEnvironments.Game
                     lamp.intensity = Mathf.Max(0, s.Intensity);
                 }
 
+                var beam = lasers[i];
+                if (beam != null && (first || s.Intensity != old.Intensity || s.Color.R != old.Color.R || s.Color.G != old.Color.G
+                    || s.Color.B != old.Color.B || s.Color.A != old.Color.A))
+                    beam.Set(new Color(s.Color.R, s.Color.G, s.Color.B), Mathf.Max(0, s.Intensity) * s.Color.A);
+
                 var renderer = renderers[i];
                 if (renderer != null && (first || (tintChanged && flat[i]) || s.Intensity != old.Intensity || s.Color.R != old.Color.R
                     || s.Color.G != old.Color.G || s.Color.B != old.Color.B || s.Color.A != old.Color.A))
@@ -194,14 +205,14 @@ namespace CustomEnvironments.Game
         void Paint(Renderer renderer, ObjectDef def, NodeState s, int index)
         {
             env.Definition.Materials.TryGetValue(def.Material ?? "", out var material);
-            var kind = material?.Kind ?? MaterialKind.Unlit;
+            var kind = material?.Kind ?? (def.Type == ShapeType.Laser ? MaterialKind.Glow : MaterialKind.Unlit);
             var intensity = Mathf.Max(0, s.Intensity) * s.Color.A;
             block.Clear();
             switch (kind)
             {
                 case MaterialKind.Glow:
                     // The game's bloom reads the alpha channel; a glow object that is off is invisible, like a vanilla laser.
-                    block.SetColor(ColorId, new Color(s.Color.R * intensity, s.Color.G * intensity, s.Color.B * intensity, Mathf.Clamp01(intensity) * material.Glow));
+                    block.SetColor(ColorId, new Color(s.Color.R * intensity, s.Color.G * intensity, s.Color.B * intensity, Mathf.Clamp01(intensity) * (material?.Glow ?? 1f)));
                     renderer.enabled = intensity > 0.001f;
                     break;
 

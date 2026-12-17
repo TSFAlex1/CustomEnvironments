@@ -191,7 +191,7 @@ bool imageSize(const Bytes& d, int& width, int& height) {
 void checkNoteLane(SceneModel& scene, Problems& problems) {
     std::vector<std::string> blocking;
     for (auto& n : scene.nodes) {
-        if (n.def->type == ShapeType::Group || !n.def->visible) continue;
+        if (n.def->type == ShapeType::Group || n.def->type == ShapeType::Laser || !n.def->visible) continue;
         Vec3 p = scene.worldPosition(n.index);
         if (std::fabs(p.x) < 1.5f && p.y > 0.4f && p.y < 2.5f && p.z > -0.5f && p.z < 20.f) blocking.push_back(n.path);
         if (blocking.size() >= 3) break;

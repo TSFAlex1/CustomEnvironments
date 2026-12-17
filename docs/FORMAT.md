@@ -27,7 +27,7 @@ extracted to disk.
 | `formatVersion` | yes | `1` |
 | `id` | yes | Unique name: 1-64 of `A-Z a-z 0-9 . _ -`. Use `yourname.title`. |
 | `name`, `author`, `version`, `description` | no | Shown to players |
-| `requires` | no | Features it cannot work without: `textures`, `objMeshes`, `movementEvents`, `groupLights`, `litMaterials`, `mirrors`, `directionalLights`, `selectors`. A mod that lacks one refuses the environment. `envtool validate` tells you which ones you use but did not list. |
+| `requires` | no | Features it cannot work without: `textures`, `objMeshes`, `movementEvents`, `groupLights`, `litMaterials`, `mirrors`, `directionalLights`, `selectors`, `lasers`. A mod that lacks one refuses the environment. `envtool validate` tells you which ones you use but did not list. |
 | `lighting` | no | `auto` (default) or `off`. See [Directional lights](#directional-lights). |
 | `materials` | no | Named materials, see below |
 | `objects` | yes | The scene |
@@ -108,7 +108,7 @@ Common properties:
 | `id` | none | Unique name (same characters as the environment id); needed to target it |
 | `type` | `group` | See the table below |
 | `position`, `rotation`, `scale` | `[0,0,0]`, `[0,0,0]`, `[1,1,1]` | Relative to the parent. Rotation is Unity Euler degrees (applied Z, then X, then Y). |
-| `material` | | Required for everything except `group` and `directionalLight` |
+| `material` | | Required for everything except `group`, `directionalLight` and `laser` |
 | `visible` | `true` | Hidden objects also hide their children |
 | `tags` | `[]` | Names that events can target as `#tag` |
 | `children` | `[]` | Objects placed relative to this one |
@@ -133,6 +133,7 @@ Types:
 | `ring` | `radius` (0.5), `thickness` (0.1), `segments` (8 straight pieces), `arc` (360°) | Faces the player. An arc starts at the top and runs counter-clockwise. |
 | `mesh` | `mesh`: path to an `.obj` | |
 | `directionalLight` | `intensity`, `color`, `radius` (120) | A light, not a shape. See below. |
+| `laser` | `length` (100), `width` (0.1), `fog` (1), `intensity`, `color` | A real game laser, from the object's origin along +Y. See below. |
 
 `segments` is kept between 3 and 128.
 
@@ -178,6 +179,27 @@ direction and fade out with distance, and so are yours.
   one, `color` and `intensity` are fixed.
 - Lights can be animated with movement events (move, rotate, `color`, `intensity`, `visibility`).
 - Keep it to a handful. The game handles a limited number of lights at once.
+
+## Lasers
+
+A `laser` is one of the game's own beams, with its glow and fog, rather than a glowing shape.
+
+```json
+{ "id": "down", "type": "laser", "position": [-6, 14, 20], "rotation": [180, 0, 25], "length": 30, "width": 0.12,
+  "light": { "channel": "leftLasers", "intensity": 1.2 },
+  "reactions": [ { "on": "leftLaserSpeed", "mode": "spin", "rotate": [0, 0, 6] } ] }
+```
+
+- It runs from the object's origin along its own +Y axis: `rotation: [180, 0, 0]` casts straight down,
+  `[90, 0, 0]` points away from the player.
+- It takes its colour and brightness from its `light` channel, like any lit object, and is invisible
+  when off. Without a channel, `color` and `intensity` are fixed.
+- It moves like any object: `move` and `rotate` events, reactions and `repeat` all work. Put several
+  under one `group` to sweep them together.
+- `fog` sets how much haze the beam lights up around it; `0` gives a bare line.
+- The beam is copied from the environment the game loaded. If that has none, a glowing rod stands in.
+- Needs mod 1.2.0 or newer, on PC and on Quest. List `lasers` in `requires`, so that an older mod
+  turns the environment down instead of showing it wrong.
 
 **Default lights.** With `"lighting": "auto"` (the default), an environment that has a lit material
 and no `directionalLight` of its own gets four lights: a white key light, a `leftLasers` light in

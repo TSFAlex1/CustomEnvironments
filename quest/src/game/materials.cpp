@@ -216,6 +216,17 @@ UnityEngine::Material* MaterialSet::get(const std::string& name) const {
     return it != materials_.end() && it->second ? it->second.ptr() : nullptr;
 }
 
+UnityEngine::Material* MaterialSet::laserStandIn() {
+    if (!laserStandIn_) {
+        MaterialDef def;
+        def.name = "_laser";
+        def.kind = MaterialKind::Glow;
+        laserStandIn_ = flat(def, shaders::glow(), false);
+        owned_.emplace_back(laserStandIn_.ptr());
+    }
+    return laserStandIn_.ptr();
+}
+
 UnityEngine::Material* MaterialSet::getMirror(const std::string& name) const {
     auto it = mirrorMaterials_.find(name);
     return it != mirrorMaterials_.end() && it->second ? it->second.ptr() : nullptr;

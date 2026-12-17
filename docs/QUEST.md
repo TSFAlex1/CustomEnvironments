@@ -6,8 +6,8 @@ references and movement events. An environment made for one runs on the other.
 
 | Beat Saber (Quest) | qmod | `packageVersion` in the qmod |
 |---|---|---|
-| 1.40.8 | `CustomEnvironments-1.1.0-quest-1.40.8.qmod` | `1.40.8_7379` |
-| 1.45.3 | `CustomEnvironments-1.1.0-quest-1.45.3.qmod` | `1.45.3_30054` |
+| 1.40.8 | `CustomEnvironments-1.2.0-quest-1.40.8.qmod` | `1.40.8_7379` |
+| 1.45.3 | `CustomEnvironments-1.2.0-quest-1.45.3.qmod` | `1.45.3_30054` |
 
 ## Read this first: what has and has not been tested
 
@@ -19,10 +19,10 @@ was written. What was actually checked:
   looked up in those headers; no signature is guessed.
 - The environment format code (parser, selectors, animator, mesh generation, `.bsenv` reading, map
   references, choosing an environment) is a C++ rewrite of the PC code. It was compiled for Windows and
-  compared with the C# original: 2128 lines of output (every environment in the repo, every shape,
-  animator state at six song times, selectors) are identical. Damaged and truncated files (1,781 broken
+  compared with the C# original: the output (every environment in the repo, every shape, animator
+  state at six song times, selectors) is identical, also for a 901-object environment with 54 lasers. Damaged and truncated files (1,781 broken
   JSON variants, 300 broken packages) are rejected without a crash.
-- **Not checked:** loading in the game, hooks firing, materials and shaders, mirrors, the settings page,
+- **Not checked:** loading in the game, hooks firing, materials and shaders, lasers, mirrors, the settings page,
   file access on the headset, the package version strings, 1.45.3 in any form. Expect first-run
   problems. If the game crashes at startup, remove the qmod and send the log (see below).
 
@@ -78,6 +78,8 @@ Everything is stored in `config.json`, which you can also edit by hand while the
   a request for such a map for the difficulty alone (`"ExpertPlus"`) rather than `"Lawless/ExpertPlus"`.
 - The Quest 1 and 2 GPUs are slow: keep environments small (the PC limits still apply, but a few
   hundred objects is a more comfortable ceiling).
+- Lasers copy one of the game's own beams, as on PC. If the copy fails to find one, they are drawn
+  as plain glowing rods.
 - One real mirror per environment, as on PC. Textured solid surfaces are only tinted by the scene's lights.
 
 ## Build it yourself

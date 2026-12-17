@@ -45,6 +45,7 @@ SceneBuilder::SceneBuilder(std::shared_ptr<LoadedEnvironment> env) : env_(std::m
     transforms_.resize(count);
     renderers_.resize(count);
     lights_.resize(count);
+    lasers_.resize(count);
     states_.resize(count);
     applied_.resize(count);
     painted_.assign(count, 0);
@@ -52,6 +53,7 @@ SceneBuilder::SceneBuilder(std::shared_ptr<LoadedEnvironment> env) : env_(std::m
 
     try {
         std::map<const ObjectDef*, UnityEngine::Mesh*> shared;
+        LaserSource beams;
         for (auto& node : model_->nodes) {
             const ObjectDef& def = *node.def;
             auto* go = UnityEngine::GameObject::New_ctor(StringW(node.path));
@@ -68,18 +70,24 @@ SceneBuilder::SceneBuilder(std::shared_ptr<LoadedEnvironment> env) : env_(std::m
                 continue;
             }
 
+            const bool isLaser = def.type == ShapeType::Laser;
+            if (isLaser) {
+                lasers_[node.index] = beams.create(transform, def.length, def.width, def.fog);
+                if (lasers_[node.index]) continue;
+            }
+
             auto found = shared.find(&def);
             UnityEngine::Mesh* mesh = found != shared.end() ? found->second : (shared[&def] = createMesh(def));
             go->AddComponent<UnityEngine::MeshFilter*>()->set_sharedMesh(mesh);
             auto* renderer = go->AddComponent<UnityEngine::MeshRenderer*>();
-            renderer->set_sharedMaterial(materials_->get(def.material));
+            renderer->set_sharedMaterial(isLaser ? materials_->laserStandIn() : materials_->get(def.material));
             renderer->set_shadowCastingMode(UnityEngine::Rendering::ShadowCastingMode::Off);
             renderer->set_receiveShadows(false);
             renderers_[node.index] = renderer;
 
             auto material = env_->definition->materials.find(def.material);
             const MaterialDef* kind = material == env_->definition->materials.end() ? nullptr : &material->second;
-            go->set_layer(layers::forKind(kind ? kind->kind : MaterialKind::Unlit));
+            go->set_layer(layers::forKind(kind ? kind->kind : (isLaser ? MaterialKind::Glow : MaterialKind::Unlit)));
             if (kind && materials_->isFlatLit(kind->name)) { flat_[node.index] = 1; flatNodes_.push_back(node.index); }
             if (!mirrorPlane_ && kind && kind->kind == MaterialKind::Mirror
                 && mirrors::attach(go, renderer, materials_->getMirror(kind->name), materials_->get(kind->name)))
@@ -187,6 +195,9 @@ void SceneBuilder::update(float time) {
             lamp->intensity = std::max(0.f, s.intensity);
         }
 
+        if (lasers_[i] && (first || s.intensity != old.intensity || colorChanged || s.color.a != old.color.a))
+            lasers_[i]->set(s.color, std::max(0.f, s.intensity) * s.color.a);
+
         if (renderers_[i] && (first || (tintChanged && flat_[i]) || s.intensity != old.intensity || colorChanged || s.color.a != old.color.a))
             paint((int)i, s);
 
@@ -199,7 +210,7 @@ void SceneBuilder::paint(int index, const NodeState& s) {
     const ObjectDef& def = *model_->nodes[index].def;
     auto found = env_->definition->materials.find(def.material);
     const MaterialDef* material = found == env_->definition->materials.end() ? nullptr : &found->second;
-    const MaterialKind kind = material ? material->kind : MaterialKind::Unlit;
+    const MaterialKind kind = material ? material->kind : (def.type == ShapeType::Laser ? MaterialKind::Glow : MaterialKind::Unlit);
     auto* renderer = renderers_[index].ptr();
     auto* block = block_.ptr();
     const float intensity = std::max(0.f, s.intensity) * s.color.a;
@@ -209,7 +220,7 @@ void SceneBuilder::paint(int index, const NodeState& s) {
         case MaterialKind::Glow:
             // The game's bloom reads the alpha channel; a glow object that is off is invisible, like a vanilla laser.
             block->SetColor(colorId(), UnityEngine::Color(s.color.r * intensity, s.color.g * intensity, s.color.b * intensity,
-                                                           clamp01(intensity) * material->glow));
+                                                           clamp01(intensity) * (material ? material->glow : 1.f)));
             renderer->set_enabled(intensity > 0.001f);
             break;
 
@@ -262,6 +273,7 @@ void SceneBuilder::dispose() {
     transforms_.clear();
     renderers_.clear();
     lights_.clear();
+    lasers_.clear();
     mirrorPlane_ = nullptr;
     materials_.reset();
 }

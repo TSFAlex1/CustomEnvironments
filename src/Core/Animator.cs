@@ -465,7 +465,7 @@ namespace CustomEnvironments.Core
                 if (found) { s.Color = sample.Color; s.Intensity = sample.Intensity * light.Intensity; }
                 else { s.Color = light.IdleColor.Resolve(palette, boost); s.Intensity = light.IdleIntensity; }
             }
-            else if (d.Type == ShapeType.DirectionalLight)
+            else if (d.Type == ShapeType.DirectionalLight || d.Type == ShapeType.Laser)
             {
                 s.Color = d.Color.Resolve(palette, boost);
                 s.Intensity = d.Intensity;

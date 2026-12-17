@@ -67,6 +67,15 @@ namespace CustomEnvironments.Core
                 case ShapeType.Torus: m.Torus(o.Radius, Math.Max(0.001f, o.Thickness / 2), o.Segments, Math.Max(6, Math.Min(32, o.Segments / 2))); break;
                 case ShapeType.Capsule: m.Capsule(o.Radius, Math.Max(o.Height, o.Radius * 2), o.Segments); break;
                 case ShapeType.Wedge: m.Wedge(o.Size * 0.5f); break;
+                case ShapeType.Laser:
+                {
+                    // A thin rod from the origin along +Y: what the preview draws, and the stand-in in game
+                    // when the loaded environment has no beam to copy.
+                    m.Cylinder(o.Width / 2, o.Width / 2, o.Length, 5);
+                    for (var i = 0; i < m.Positions.Count; i++)
+                        m.Positions[i] = new Vec3(m.Positions[i].X, m.Positions[i].Y + o.Length / 2, m.Positions[i].Z);
+                    break;
+                }
             }
             return m;
         }

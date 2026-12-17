@@ -39,6 +39,8 @@ public:
     MaterialSet& operator=(const MaterialSet&) = delete;
 
     UnityEngine::Material* get(const std::string& name) const;
+    /// The glow material of lasers that could not be copied from the game.
+    UnityEngine::Material* laserStandIn();
     /// The Custom/Mirror material of a "mirror" material, or null.
     UnityEngine::Material* getMirror(const std::string& name) const;
     /// True for a solid material that had to be drawn flat (no lit shader could be copied, or it has a texture).
@@ -48,6 +50,7 @@ public:
 private:
     UnityEngine::Texture2D* textureOf(const MaterialDef& def) const;
     UnityEngine::Material* flat(const MaterialDef& def, UnityEngine::Shader* shader, bool unlit);
+    Keep<UnityEngine::Material> laserStandIn_;
     UnityEngine::Material* lit(const MaterialDef& def);
 
     std::map<std::string, Keep<UnityEngine::Material>> materials_, mirrorMaterials_;

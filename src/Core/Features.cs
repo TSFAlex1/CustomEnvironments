@@ -27,6 +27,7 @@ namespace CustomEnvironments.Core
             {
                 if (o.Type == ShapeType.Mesh) used.Add("objMeshes");
                 if (o.Type == ShapeType.DirectionalLight) used.Add("directionalLights");
+                if (o.Type == ShapeType.Laser) used.Add("lasers");
                 if (o.Light != null && o.Light.GroupId >= 0) used.Add("groupLights");
             }
             return used;

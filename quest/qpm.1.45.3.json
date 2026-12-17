@@ -1,11 +1,11 @@
 {
   "sharedDir": "shared",
   "dependenciesDir": "extern",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "info": {
     "name": "Custom Environments",
     "id": "CustomEnvironments",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "url": null,
     "additionalData": {
       "overrideSoName": "libCustomEnvironments.so",

@@ -257,7 +257,7 @@ void parseObjects(Ctx& c, const Value& array, const std::string& where, std::vec
         auto& o = array.items[i];
         if (!o.isObject()) { c.problems.error(at, "must be an object"); continue; }
         c.known(o, at, {"id", "type", "position", "rotation", "scale", "size", "radius", "topRadius", "height", "thickness", "arc", "segments",
-                        "material", "mesh", "visible", "tags", "light", "reactions", "repeat", "children", "intensity", "color"});
+                        "material", "mesh", "visible", "tags", "light", "reactions", "repeat", "children", "intensity", "color", "length", "width", "fog"});
 
         auto d = std::make_shared<ObjectDef>();
         c.text(o, "id", at, d->id);
@@ -284,6 +284,9 @@ void parseObjects(Ctx& c, const Value& array, const std::string& where, std::vec
         if (auto* t = o.find("color")) d->color = c.color(*t, at + ".color", d->color);
         d->topRadius = c.number(o, "topRadius", -1.f, at);
         d->height = c.number(o, "height", 1.f, at);
+        d->length = std::max(0.1f, std::min(2000.f, c.number(o, "length", 100.f, at)));
+        d->width = std::max(0.005f, std::min(5.f, c.number(o, "width", 0.1f, at)));
+        d->fog = std::max(0.f, std::min(10.f, c.number(o, "fog", 1.f, at)));
         d->thickness = c.number(o, "thickness", 0.1f, at);
         d->arc = std::max(1.f, std::min(360.f, c.number(o, "arc", 360.f, at)));
         d->segments = std::max(3, std::min(128, (int)c.number(o, "segments", shape == ShapeType::Ring ? 8.f : 24.f, at)));
@@ -292,12 +295,16 @@ void parseObjects(Ctx& c, const Value& array, const std::string& where, std::vec
         c.text(o, "mesh", at, d->mesh);
 
         if (shape == ShapeType::Mesh && d->mesh.empty()) c.problems.error(at, "a mesh object needs \"mesh\": \"path/to/model.obj\"");
-        if (shape != ShapeType::Group && shape != ShapeType::DirectionalLight) {
+        if (shape != ShapeType::Group && shape != ShapeType::DirectionalLight && shape != ShapeType::Laser) {
             if (d->material.empty()) c.problems.error(at, "needs a \"material\"");
             else if (!def.materials.count(d->material)) c.problems.error(at, "uses the material '" + d->material + "' which is not defined");
         }
         if (shape == ShapeType::DirectionalLight && !d->material.empty())
             c.problems.warn(at, "a directionalLight has no material; \"material\" is ignored");
+        if (shape == ShapeType::Laser && !d->material.empty()) {
+            c.problems.warn(at, "a laser has no material; \"material\" is ignored");
+            d->material.clear();
+        }
         if (auto* tags = o.find("tags"); tags && tags->isArray())
             for (auto& t : tags->items) d->tags.push_back(t.isString() ? t.text : json::write(t));
         if (auto* l = o.find("light")) d->light = parseLight(c, *l, at + ".light");

@@ -198,7 +198,7 @@ namespace CustomEnvironments.Core
                 var at = where + "[" + i + "]";
                 if (!(array[i] is JObject o)) { problems.Error(at, "must be an object"); continue; }
                 Known(o, at, problems, "id", "type", "position", "rotation", "scale", "size", "radius", "topRadius", "height", "thickness",
-                    "arc", "segments", "material", "mesh", "visible", "tags", "light", "reactions", "repeat", "children", "intensity", "color");
+                    "arc", "segments", "material", "mesh", "visible", "tags", "light", "reactions", "repeat", "children", "intensity", "color", "length", "width", "fog");
 
                 var d = new ObjectDef { Id = Text(o, "id", null, at, problems) };
                 if (d.Id != null)
@@ -230,6 +230,9 @@ namespace CustomEnvironments.Core
                 if (o["color"] != null) d.Color = Color(o["color"], at + ".color", d.Color, problems);
                 d.TopRadius = Number(o, "topRadius", -1f, at, problems);
                 d.Height = Number(o, "height", 1f, at, problems);
+                d.Length = Math.Max(0.1f, Math.Min(2000f, Number(o, "length", 100f, at, problems)));
+                d.Width = Math.Max(0.005f, Math.Min(5f, Number(o, "width", 0.1f, at, problems)));
+                d.Fog = Math.Max(0f, Math.Min(10f, Number(o, "fog", 1f, at, problems)));
                 d.Thickness = Number(o, "thickness", 0.1f, at, problems);
                 d.Arc = Math.Max(1f, Math.Min(360f, Number(o, "arc", 360f, at, problems)));
                 d.Segments = Math.Max(3, Math.Min(128, (int)Number(o, "segments", shape == ShapeType.Ring ? 8 : 24, at, problems)));
@@ -238,7 +241,7 @@ namespace CustomEnvironments.Core
                 d.Mesh = Text(o, "mesh", null, at, problems);
 
                 if (shape == ShapeType.Mesh && d.Mesh == null) problems.Error(at, "a mesh object needs \"mesh\": \"path/to/model.obj\"");
-                if (shape != ShapeType.Group && shape != ShapeType.DirectionalLight)
+                if (shape != ShapeType.Group && shape != ShapeType.DirectionalLight && shape != ShapeType.Laser)
                 {
                     if (d.Material == null) problems.Error(at, "needs a \"material\"");
                     else if (!def.Materials.ContainsKey(d.Material)) problems.Error(at, "uses the material '" + d.Material + "' which is not defined");
@@ -246,6 +249,11 @@ namespace CustomEnvironments.Core
 
                 if (shape == ShapeType.DirectionalLight && d.Material != null)
                     problems.Warn(at, "a directionalLight has no material; \"material\" is ignored");
+                if (shape == ShapeType.Laser && d.Material != null)
+                {
+                    problems.Warn(at, "a laser has no material; \"material\" is ignored");
+                    d.Material = null;
+                }
                 if (o["tags"] is JArray tags) d.Tags.AddRange(tags.Select(t => t.ToString()));
                 if (o["light"] != null) d.Light = Light(o["light"], at + ".light", problems);
                 if (o["reactions"] is JArray reactions)

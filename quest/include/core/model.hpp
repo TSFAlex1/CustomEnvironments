@@ -63,7 +63,7 @@ private:
     }
 };
 
-enum class ShapeType { Group, Box, Quad, Plane, Cylinder, Sphere, Ring, Mesh, Disc, Cone, Torus, Capsule, Wedge, DirectionalLight };
+enum class ShapeType { Group, Box, Quad, Plane, Cylinder, Sphere, Ring, Mesh, Disc, Cone, Torus, Capsule, Wedge, DirectionalLight, Laser };
 /// Case-insensitive; false for an unknown name or one starting with a digit.
 bool tryParseShape(const std::string& name, ShapeType& out);
 const char* shapeName(ShapeType t);   // lower case
@@ -132,7 +132,8 @@ struct ObjectDef {
     Vec3 scale = Vec3::one();
     Vec3 size = Vec3::one();                // box / quad / plane
     float radius = 0.5f, topRadius = -1.f, height = 1.f, thickness = 0.1f, arc = 360.f;
-    float intensity = 1.f;                  // directionalLight without a "light" channel
+    float intensity = 1.f;                  // directionalLight or laser without a "light" channel
+    float length = 100.f, width = 0.1f, fog = 1.f;   // laser
     ColorRef color = ColorRef::fromRgba(Rgba::white());
     int segments = 24;
     std::string material;

@@ -52,6 +52,11 @@ MeshData MeshData::build(const ObjectDef& o) {
         case ShapeType::Torus: m.torus(o.radius, std::max(0.001f, o.thickness / 2), o.segments, std::max(6, std::min(32, o.segments / 2))); break;
         case ShapeType::Capsule: m.capsule(o.radius, std::max(o.height, o.radius * 2), o.segments); break;
         case ShapeType::Wedge: m.wedge(o.size * 0.5f); break;
+        case ShapeType::Laser:
+            // A thin rod from the origin along +Y: the stand-in when the loaded environment has no beam to copy.
+            m.cylinder(o.width / 2, o.width / 2, o.length, 5);
+            for (auto& p : m.positions) p.y += o.length / 2;
+            break;
         default: break;
     }
     return m;

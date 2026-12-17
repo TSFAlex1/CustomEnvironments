@@ -13,7 +13,7 @@ namespace CustomEnvironments.Core
         public const string MapReferenceFile = "customenvironment.json";
 
         /// <summary>Names an environment may list in "requires".</summary>
-        public static readonly string[] Features = { "textures", "objMeshes", "movementEvents", "groupLights", "litMaterials", "mirrors", "directionalLights", "selectors" };
+        public static readonly string[] Features = { "textures", "objMeshes", "movementEvents", "groupLights", "litMaterials", "mirrors", "directionalLights", "selectors", "lasers" };
     }
 
     /// <summary>Limits applied to every environment, because maps are downloaded from strangers.</summary>
@@ -55,7 +55,7 @@ namespace CustomEnvironments.Core
         }
     }
 
-    public enum ShapeType { Group, Box, Quad, Plane, Cylinder, Sphere, Ring, Mesh, Disc, Cone, Torus, Capsule, Wedge, DirectionalLight }
+    public enum ShapeType { Group, Box, Quad, Plane, Cylinder, Sphere, Ring, Mesh, Disc, Cone, Torus, Capsule, Wedge, DirectionalLight, Laser }
 
     /// <summary>Whether the environment gets the mod's default light rig.</summary>
     public enum LightingMode { Auto, Off }
@@ -130,7 +130,8 @@ namespace CustomEnvironments.Core
         public Vec3 Scale = Vec3.One;
         public Vec3 Size = Vec3.One;                 // box / quad / plane
         public float Radius = 0.5f, TopRadius = -1f, Height = 1f, Thickness = 0.1f, Arc = 360f;
-        public float Intensity = 1f;                 // directionalLight without a "light" channel
+        public float Intensity = 1f;                 // directionalLight or laser without a "light" channel
+        public float Length = 100f, Width = 0.1f, Fog = 1f;   // laser
         public ColorRef Color = ColorRef.FromRgba(Rgba.White);   // same
         public int Segments = 24;
         public string Material;

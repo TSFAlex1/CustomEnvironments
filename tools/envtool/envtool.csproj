@@ -5,7 +5,7 @@
     <TargetFramework>net472</TargetFramework>
     <LangVersion>10.0</LangVersion>
     <AssemblyName>envtool</AssemblyName>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Description>Validate, preview, pack and install Custom Environments</Description>
   </PropertyGroup>
   <ItemGroup>

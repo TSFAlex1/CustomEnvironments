@@ -174,7 +174,7 @@ namespace CustomEnvironments.Core
         /// <summary>Warnings for opaque geometry standing where notes and walls come from.</summary>
         public static void CheckNoteLane(SceneModel scene, Problems problems)
         {
-            var blocking = scene.Nodes.Where(n => n.Def.Type != ShapeType.Group && n.Def.Visible)
+            var blocking = scene.Nodes.Where(n => n.Def.Type != ShapeType.Group && n.Def.Type != ShapeType.Laser && n.Def.Visible)
                 .Where(n =>
                 {
                     var p = scene.WorldPosition(n.Index);

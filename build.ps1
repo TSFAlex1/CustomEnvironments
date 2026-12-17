@@ -9,7 +9,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
-$modVersion = "1.1.0"
+$modVersion = "1.2.0"
 $dist = Join-Path $root "dist"
 
 function Invoke-Step([string]$What, [scriptblock]$Command) {

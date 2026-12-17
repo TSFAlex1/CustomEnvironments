@@ -131,9 +131,20 @@ static class Preview
             MeshData mesh = od.Type == ShapeType.Mesh ? (env.Meshes.TryGetValue(od.Mesh ?? "", out var m) ? m : null) : MeshData.Build(od);
             if (mesh == null) continue;
             def.Materials.TryGetValue(od.Material ?? "", out var material);
+            var isLaser = od.Type == ShapeType.Laser;
+            if (isLaser)
+            {
+                if (states[i].Intensity <= 0.001f) continue;
+                material = new MaterialDef { Name = "_laser", Kind = MaterialKind.Glow };
+            }
             var baseColor = material != null ? material.Color.Resolve(palette, false) : Rgba.White;
             if (material?.Texture != null && TextureAverage(env, material.Texture) is Rgba avg) baseColor = new Rgba(baseColor.R * avg.R, baseColor.G * avg.G, baseColor.B * avg.B);
             if (od.Light != null && material != null && material.Kind != MaterialKind.Mirror) baseColor = states[i].Color;
+            if (isLaser)
+            {
+                var k = Math.Min(1.3f, states[i].Intensity);
+                baseColor = new Rgba(states[i].Color.R * k, states[i].Color.G * k, states[i].Color.B * k);
+            }
 
             var xf = world[i];
             var camera = new V3[mesh.VertexCount];

@@ -32,7 +32,7 @@ static const char* kindName(MaterialKind k) {
 }
 
 static const char* typeName(ShapeType t) {
-    static const char* names[] = {"Group", "Box", "Quad", "Plane", "Cylinder", "Sphere", "Ring", "Mesh", "Disc", "Cone", "Torus", "Capsule", "Wedge", "DirectionalLight"};
+    static const char* names[] = {"Group", "Box", "Quad", "Plane", "Cylinder", "Sphere", "Ring", "Mesh", "Disc", "Cone", "Torus", "Capsule", "Wedge", "DirectionalLight", "Laser"};
     return names[(int)t];
 }
 
@@ -54,6 +54,7 @@ int main(int argc, char** argv) {
         root / "examples" / "SampleMap" / "Custom Environment Demo" / "neon-highway.bsenv",
     };
     fs::path eventsFile = root / "examples" / "SampleMap" / "Custom Environment Demo" / "environment-events.json";
+    for (int i = 2; i < argc; i++) paths.push_back(argv[i]);
     std::vector<float> times = {0.f, 1.7f, 5.3f, 12.9f, 33.3f, 60.f};
 
     for (auto& path : paths) {
@@ -101,7 +102,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    for (int ti = 0; ti <= (int)ShapeType::Wedge; ti++) {
+    for (int ti = 0; ti <= (int)ShapeType::Laser; ti++) {
         auto type = (ShapeType)ti;
         if (type == ShapeType::Group || type == ShapeType::Mesh || type == ShapeType::DirectionalLight) continue;
         for (int variant : {0, 1}) {

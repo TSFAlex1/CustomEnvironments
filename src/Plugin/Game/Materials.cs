@@ -194,7 +194,15 @@ namespace CustomEnvironments.Game
         static void Set(Material m, string name, float value) { if (m.HasProperty(name)) m.SetFloat(name, value); }
         static void Set(Material m, string name, Color value) { if (m.HasProperty(name)) m.SetColor(name, value); }
 
-        public Material Get(string name) => materials.TryGetValue(name, out var m) ? m : null;
+        public Material Get(string name) => name != null && materials.TryGetValue(name, out var m) ? m : null;
+
+        Material laserStandIn;
+        /// <summary>The glow material of lasers that could not be copied from the game.</summary>
+        public Material LaserStandIn()
+        {
+            if (laserStandIn == null) owned.Add(laserStandIn = Flat(new MaterialDef { Name = "_laser", Kind = MaterialKind.Glow }, Shaders.Glow, false));
+            return laserStandIn;
+        }
         /// <summary>The Custom/Mirror material of a "mirror" material, or null.</summary>
         public Material GetMirror(string name) => name != null && mirrorMaterials.TryGetValue(name, out var m) ? m : null;
 

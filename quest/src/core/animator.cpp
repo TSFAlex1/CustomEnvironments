@@ -334,7 +334,7 @@ struct Animator::Impl {
                 : song.trySampleBasic(light.eventType, at, palette, sample);
             if (found) { s.color = sample.color; s.intensity = sample.intensity * light.intensity; }
             else { s.color = light.idleColor.resolve(palette, boost); s.intensity = light.idleIntensity; }
-        } else if (d->type == ShapeType::DirectionalLight) {
+        } else if (d->type == ShapeType::DirectionalLight || d->type == ShapeType::Laser) {
             s.color = d->color.resolve(palette, boost);
             s.intensity = d->intensity;
         } else {

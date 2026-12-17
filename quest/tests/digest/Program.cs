@@ -23,6 +23,7 @@ static class Digest
             Path.Combine(root, "examples", "SampleMap", "Custom Environment Demo", "neon-highway.bsenv"),
         };
         var eventsFile = Path.Combine(root, "examples", "SampleMap", "Custom Environment Demo", "environment-events.json");
+        paths = paths.Concat(args.Skip(1)).ToArray();
         var times = new[] { 0f, 1.7f, 5.3f, 12.9f, 33.3f, 60f };
 
         foreach (var path in paths)

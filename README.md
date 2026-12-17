@@ -6,6 +6,7 @@ Noodle Extensions, Custom Platforms or any other map mod.
 
 - Maps load their environment automatically, with nothing to enable. A switch in the menu turns that off, for everything or for one map.
 - Environments use the game's own shaders: they are lit by the map's lights and can have a real mirror floor.
+- Real game lasers, with the vanilla glow and haze, placed and moved by the environment file.
 - Players can also install environments and pick one for maps that do not ask for any.
 - A **Custom Environments** section sits in the vanilla **Environments** tab.
 - Environments react to ordinary lighting, ring, laser-speed and boost events, and to new movement
@@ -31,7 +32,7 @@ Noodle Extensions, Custom Platforms or any other map mod.
 
 "Run in game" means the desktop first-person mode (`fpfc`). **No build has been tried in a VR headset.**
 
-**Quest:** `dist/CustomEnvironments-1.1.0-quest-1.40.8.qmod` and `...-quest-1.45.3.qmod` are built from
+**Quest:** `dist/CustomEnvironments-1.2.0-quest-1.40.8.qmod` and `...-quest-1.45.3.qmod` are built from
 [quest/](quest/), against Quest game builds 1.40.8 and 1.45.3. They compile and their shared format code matches
 the PC code exactly, but **they have never been run on a headset**. See [docs/QUEST.md](docs/QUEST.md).
 
