@@ -1,0 +1,67 @@
+{
+  "$schema": "./environment.schema.json",
+  "formatVersion": 1,
+  "id": "{{id}}",
+  "name": "{{name}}",
+  "author": "{{author}}",
+  "version": "1.0.0",
+  "description": "A real mirror floor. Only one mirror is drawn per environment, so use one big plane.",
+  "requires": [
+    "mirrors",
+    "litMaterials"
+  ],
+  "materials": {
+    "mirror": {
+      "type": "mirror",
+      "color": "#0a0d14",
+      "smoothness": 0.95,
+      "reflections": 0.8
+    },
+    "glow": {
+      "type": "glow",
+      "color": "#ffffff"
+    }
+  },
+  "objects": [
+    {
+      "id": "floor",
+      "type": "plane",
+      "material": "mirror",
+      "position": [0, -0.75, 20],
+      "size": [10, 44]
+    },
+    {
+      "id": "posts",
+      "type": "box",
+      "material": "glow",
+      "position": [-4.5, 1, 6],
+      "size": [0.2, 3, 0.2],
+      "repeat": {
+        "count": 6,
+        "offset": [0, 0, 5]
+      },
+      "light": {
+        "channel": "backLights",
+        "idleIntensity": 0.35
+      },
+      "tags": [
+        "posts"
+      ]
+    },
+    {
+      "id": "rings",
+      "type": "torus",
+      "material": "glow",
+      "position": [0, 3, 24],
+      "radius": 3,
+      "thickness": 0.12,
+      "light": {
+        "channel": "ringLights",
+        "idleIntensity": 0.4
+      },
+      "tags": [
+        "rings"
+      ]
+    }
+  ]
+}

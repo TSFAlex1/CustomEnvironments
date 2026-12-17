@@ -32,6 +32,7 @@ namespace CustomEnvironments.UI
         float nextCheck;
         int selectedRow = -1;
         string note;
+        string currentLevelId;
 
         [UIComponent("status")] TextMeshProUGUI status;
         [UIComponent("detail")] TextMeshProUGUI detail;
@@ -99,6 +100,7 @@ namespace CustomEnvironments.UI
             try
             {
                 var hasLevel = TryGetLevel(out var level, out var key);
+                currentLevelId = hasLevel ? level.levelID : null;
                 var newKey = hasLevel ? level.levelID + "|" + Compat.CharacteristicName(key) + "|" + key.difficulty : "";
                 if (newKey == statusKey) return;
                 statusKey = newKey;
@@ -106,10 +108,15 @@ namespace CustomEnvironments.UI
                 if (!Library.Settings.Enabled) { status.text = "Turned off"; return; }
                 if (!hasLevel)
                 {
+                    ShowSkip = false;
+                    NotifyToggles();
                     status.text = Library.Installed.Count(e => e.Error == null) + " environments installed";
                     return;
                 }
                 var selection = Session.Resolve(level, Compat.CharacteristicName(key), key.difficulty.ToString());
+                ShowSkip = Library.Settings.AllowMapEnvironments && (Library.IsMapDisabled(level.levelID)
+                           || Session.AsksForEnvironment(level, Compat.CharacteristicName(key), key.difficulty.ToString()));
+                NotifyToggles();
                 status.text = selection.Message != null
                     ? "<color=#ffbf4d>" + Clean(selection.Message) + "</color>"
                     : "This level: " + Clean(selection.Status);
@@ -178,6 +185,8 @@ namespace CustomEnvironments.UI
 
         void ShowDetail()
         {
+            // A toggle in the markup reports its starting value while the page is still being built.
+            if (detail == null || useButton == null || enableButton == null || previewButton == null) return;
             var e = Selected;
             var text = e == null
                 ? "Nothing installed yet.\nPut .bsenv files in\nBeat Saber/CustomEnvironments/Environments\nand press Reload files."
@@ -309,6 +318,15 @@ namespace CustomEnvironments.UI
         [UIValue("use-selected")]
         bool UseSelected => Library.Settings.UseSelectedEnvironment;
 
+        [UIValue("show-skip")]
+        bool ShowSkip { get; set; }
+
+        [UIValue("skip-map")]
+        bool SkipMap => currentLevelId != null && Library.IsMapDisabled(currentLevelId);
+
+        [UIAction("set-skip-map")]
+        void SetSkipMap(bool value) => Store(() => Library.SetMapDisabled(currentLevelId, value));
+
         [UIValue("mod-enabled")]
         bool ModEnabled => Library.Settings.Enabled;
 
@@ -334,7 +352,7 @@ namespace CustomEnvironments.UI
 
         void NotifyToggles()
         {
-            foreach (var name in new[] { nameof(MapEnvironments), nameof(UseSelected), nameof(ModEnabled) })
+            foreach (var name in new[] { nameof(MapEnvironments), nameof(UseSelected), nameof(ModEnabled), nameof(ShowSkip), nameof(SkipMap) })
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
         }
     }

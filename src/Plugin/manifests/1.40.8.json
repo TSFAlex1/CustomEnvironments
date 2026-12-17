@@ -3,7 +3,7 @@
   "id": "CustomEnvironments",
   "name": "Custom Environments",
   "author": "TSFAlex1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Lets maps ship their own environments, and lets you pick custom environments in the Environment settings.",
   "gameVersion": "1.40.8",
   "dependsOn": {

@@ -1,0 +1,96 @@
+{
+  "$schema": "./environment.schema.json",
+  "formatVersion": 1,
+  "id": "{{id}}",
+  "name": "{{name}}",
+  "author": "{{author}}",
+  "version": "1.0.0",
+  "description": "Shows the game's lit shader: brushed metal, glossy paint and a self-lit surface.",
+  "requires": [
+    "litMaterials"
+  ],
+  "materials": {
+    "floor": {
+      "type": "solid",
+      "color": "#20242f",
+      "metallic": 0.2,
+      "smoothness": 0.7
+    },
+    "steel": {
+      "type": "solid",
+      "color": "#9aa4b8",
+      "metallic": 0.9,
+      "smoothness": 0.65
+    },
+    "paint": {
+      "type": "solid",
+      "color": "#c0392b",
+      "smoothness": 0.8
+    },
+    "lamp": {
+      "type": "solid",
+      "color": "#222222",
+      "emission": 1.2,
+      "emissionColor": "@color1"
+    },
+    "glow": {
+      "type": "glow",
+      "color": "#ffffff"
+    }
+  },
+  "objects": [
+    {
+      "id": "floor",
+      "type": "plane",
+      "material": "floor",
+      "position": [0, -0.75, 20],
+      "size": [10, 44]
+    },
+    {
+      "id": "ball",
+      "type": "sphere",
+      "material": "steel",
+      "position": [-3, 0.5, 10],
+      "radius": 1.2
+    },
+    {
+      "id": "cone",
+      "type": "cone",
+      "material": "paint",
+      "position": [3, 0, 12],
+      "radius": 1,
+      "height": 2.2
+    },
+    {
+      "id": "bar",
+      "type": "capsule",
+      "material": "lamp",
+      "position": [0, 2.5, 18],
+      "radius": 0.15,
+      "height": 6,
+      "rotation": [0, 0, 90],
+      "light": {
+        "channel": "centerLights",
+        "idleIntensity": 0.5
+      }
+    },
+    {
+      "id": "posts",
+      "type": "box",
+      "material": "glow",
+      "position": [-4.5, 1, 6],
+      "size": [0.2, 3, 0.2],
+      "repeat": {
+        "count": 6,
+        "offset": [0, 0, 5]
+      },
+      "light": {
+        "channel": "backLights",
+        "idleIntensity": 0.35
+      },
+      "tags": [
+        "posts"
+      ]
+    }
+  ]
+}

@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\src\Core\*.cs" LinkBase="Core" />
+    <Compile Include="..\..\tools\envtool\PathEdit.cs;..\..\tools\envtool\Cli.cs" LinkBase="Tool" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <Reference Include="System.IO.Compression" />

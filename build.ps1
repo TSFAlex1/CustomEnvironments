@@ -9,7 +9,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
-$modVersion = "1.0.0"
+$modVersion = "1.1.0"
 $dist = Join-Path $root "dist"
 
 function Invoke-Step([string]$What, [scriptblock]$Command) {
@@ -25,9 +25,10 @@ $envtool = "$root\tools\envtool\bin\Release\net472\envtool.exe"
 if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
 New-Item -ItemType Directory -Force "$dist\stage\examples" | Out-Null
 
-foreach ($name in "NeonHighway", "Starter") {
+foreach ($name in "NeonHighway", "Showcase", "Starter") {
     Invoke-Step "pack $name" { & $envtool pack "$root\examples\Environments\$name" "$dist\stage\examples\$name.bsenv" --strict }
 }
+Invoke-Step "re-pack sample map environment" { & $envtool pack "$root\examples\Environments\NeonHighway" "$root\examples\SampleMap\Custom Environment Demo\neon-highway.bsenv" --strict }
 Invoke-Step "check sample map" { & $envtool check-map "$root\examples\SampleMap\Custom Environment Demo" --strict }
 
 foreach ($version in $Versions) {
@@ -50,6 +51,7 @@ foreach ($version in $Versions) {
 $kit = "$dist\stage\creator-kit"
 New-Item -ItemType Directory -Force "$kit\envtool" | Out-Null
 Copy-Item "$root\tools\envtool\bin\Release\net472\envtool.exe", "$root\tools\envtool\bin\Release\net472\Newtonsoft.Json.dll" "$kit\envtool"
+"First time, in this folder: .\envtool setup   (then open a new terminal and type plain: envtool)" | Set-Content "$kit\envtool\README.txt"
 Copy-Item "$root\docs", "$root\examples" $kit -Recurse
 Copy-Item "$root\README.md", "$root\LICENSE" $kit
 Compress-Archive -Path "$kit\*" -DestinationPath "$dist\CustomEnvironments-$modVersion-creator-kit.zip"

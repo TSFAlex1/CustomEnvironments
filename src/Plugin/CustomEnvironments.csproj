@@ -5,7 +5,7 @@
     <AssemblyName>CustomEnvironments</AssemblyName>
     <RootNamespace>CustomEnvironments</RootNamespace>
     <Nullable>disable</Nullable>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <!-- Which game to build for: 1.40.8, 1.44.1 (default) or 1.47.0 -->
     <GameVersion Condition="'$(GameVersion)'==''">1.44.1</GameVersion>
     <!-- /p:SelfTest=true adds an automated in-game test. Never ship a build made with it. -->
@@ -22,7 +22,7 @@
   <ItemGroup>
     <Compile Include="..\Core\*.cs" LinkBase="Core" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
-    <GameDll Include="IPA.Loader;Main;DataModels;GameplayCore;BeatmapCore;HMUI;BeatSaber.ViewSystem;Colors;Tweening;BGLib.UnityExtension;Zenject;Zenject-usage;Unity.TextMeshPro;UnityEngine;UnityEngine.CoreModule;UnityEngine.UI;UnityEngine.UIModule;UnityEngine.ImageConversionModule;System.IO.Compression" />
+    <GameDll Include="IPA.Loader;Main;HMRendering;Rendering;DataModels;GameplayCore;BeatmapCore;HMUI;BeatSaber.ViewSystem;Colors;Tweening;BGLib.UnityExtension;Zenject;Zenject-usage;Unity.TextMeshPro;UnityEngine;UnityEngine.CoreModule;UnityEngine.UI;UnityEngine.UIModule;UnityEngine.ImageConversionModule;System.IO.Compression" />
     <Reference Include="@(GameDll)"><HintPath>$(Managed)\%(Identity).dll</HintPath><Private>false</Private></Reference>
     <Reference Include="netstandard"><HintPath>$(Managed)\netstandard.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="0Harmony"><HintPath>$(BeatSaberDir)\Libs\0Harmony.dll</HintPath><Private>false</Private></Reference>

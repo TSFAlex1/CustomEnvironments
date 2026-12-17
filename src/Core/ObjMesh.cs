@@ -62,6 +62,11 @@ namespace CustomEnvironments.Core
                 case ShapeType.Cylinder: m.Cylinder(o.Radius, o.TopRadius < 0 ? o.Radius : o.TopRadius, o.Height, o.Segments); break;
                 case ShapeType.Sphere: m.Sphere(o.Radius, o.Segments); break;
                 case ShapeType.Ring: m.Ring(o.Radius, o.Thickness, o.Segments, o.Arc); break;
+                case ShapeType.Disc: m.Disc(o.Radius, o.Segments); break;
+                case ShapeType.Cone: m.Cylinder(o.Radius, 0.0001f, o.Height, o.Segments); break;
+                case ShapeType.Torus: m.Torus(o.Radius, Math.Max(0.001f, o.Thickness / 2), o.Segments, Math.Max(6, Math.Min(32, o.Segments / 2))); break;
+                case ShapeType.Capsule: m.Capsule(o.Radius, Math.Max(o.Height, o.Radius * 2), o.Segments); break;
+                case ShapeType.Wedge: m.Wedge(o.Size * 0.5f); break;
             }
             return m;
         }
@@ -145,6 +150,93 @@ namespace CustomEnvironments.Core
                 Face(Fwd(da, outer, -half), Fwd(db, outer, -half), Fwd(db, outer, half), Fwd(da, outer, half), n);
                 Face(Fwd(da, inner, half), Fwd(db, inner, half), Fwd(db, inner, -half), Fwd(da, inner, -half), n * -1);
             }
+        }
+
+        /// <summary>A filled circle in the XZ plane, facing up.</summary>
+        void Disc(float radius, int segments)
+        {
+            var up = new Vec3(0, 1, 0);
+            var centre = Add(new Vec3(0, 0, 0), up, 0.5f, 0.5f);
+            for (var i = 0; i < segments; i++)
+            {
+                double a = 2 * Math.PI * i / segments, b = 2 * Math.PI * (i + 1) / segments;
+                var p1 = Add(new Vec3((float)Math.Cos(a) * radius, 0, (float)Math.Sin(a) * radius), up, (float)(0.5 + Math.Cos(a) / 2), (float)(0.5 + Math.Sin(a) / 2));
+                var p2 = Add(new Vec3((float)Math.Cos(b) * radius, 0, (float)Math.Sin(b) * radius), up, (float)(0.5 + Math.Cos(b) / 2), (float)(0.5 + Math.Sin(b) / 2));
+                Tri(centre, p2, p1);
+            }
+        }
+
+        /// <summary>A donut in the XY plane (facing the player). radius = middle of the tube, tube = tube radius.</summary>
+        void Torus(float radius, float tube, int segments, int tubeSegments)
+        {
+            var first = VertexCount;
+            for (var i = 0; i <= segments; i++)
+            {
+                var u = (float)i / segments;
+                var a = Math.PI / 2 + 2 * Math.PI * u;
+                var around = new Vec3((float)Math.Cos(a), (float)Math.Sin(a), 0);
+                for (var j = 0; j <= tubeSegments; j++)
+                {
+                    var v = (float)j / tubeSegments;
+                    var b = 2 * Math.PI * v;
+                    var n = around * (float)Math.Cos(b) + new Vec3(0, 0, (float)Math.Sin(b));
+                    Add(around * radius + n * tube, n, u, v);
+                }
+            }
+            for (var i = 0; i < segments; i++)
+                for (var j = 0; j < tubeSegments; j++)
+                {
+                    int a = first + i * (tubeSegments + 1) + j, b = a + 1, c = a + tubeSegments + 1, d = c + 1;
+                    Tri(a, c, b); Tri(b, c, d);
+                }
+        }
+
+        /// <summary>A cylinder with round ends; height is the total height.</summary>
+        void Capsule(float radius, float height, int segments)
+        {
+            var rows = Math.Max(4, segments / 2);
+            if (rows % 2 == 1) rows++;
+            var offset = height / 2 - radius;
+            var first = VertexCount;
+            for (var r = 0; r <= rows; r++)
+            {
+                var v = (float)r / rows;
+                var lat = Math.PI * (v - 0.5);
+                var y = (r <= rows / 2 ? -1 : 1) * offset;
+                for (var s = 0; s <= segments; s++)
+                {
+                    var u = (float)s / segments;
+                    var lon = 2 * Math.PI * u;
+                    var n = new Vec3((float)(Math.Cos(lat) * Math.Cos(lon)), (float)Math.Sin(lat), (float)(Math.Cos(lat) * Math.Sin(lon)));
+                    Add(n * radius + new Vec3(0, y, 0), n, u, v);
+                }
+            }
+            for (var r = 0; r < rows; r++)
+                for (var s = 0; s < segments; s++)
+                {
+                    int a = first + r * (segments + 1) + s, b = a + 1, c = a + segments + 1, d = c + 1;
+                    Tri(a, c, b); Tri(b, c, d);
+                }
+        }
+
+        /// <summary>A ramp: full height at the back (+Z), sloping down to nothing at the front (-Z).</summary>
+        void Wedge(Vec3 h)
+        {
+            float x = h.X, y = h.Y, z = h.Z;
+            var slope = Unit(new Vec3(0, 2 * z, -2 * y));
+            Face(new Vec3(-x, -y, -z), new Vec3(x, -y, -z), new Vec3(x, -y, z), new Vec3(-x, -y, z), new Vec3(0, -1, 0));
+            Face(new Vec3(x, -y, z), new Vec3(-x, -y, z), new Vec3(-x, y, z), new Vec3(x, y, z), new Vec3(0, 0, 1));
+            Face(new Vec3(-x, -y, -z), new Vec3(x, -y, -z), new Vec3(x, y, z), new Vec3(-x, y, z), slope);
+            Triangle(new Vec3(x, -y, -z), new Vec3(x, -y, z), new Vec3(x, y, z), new Vec3(1, 0, 0));
+            Triangle(new Vec3(-x, -y, z), new Vec3(-x, -y, -z), new Vec3(-x, y, z), new Vec3(-1, 0, 0));
+        }
+
+        void Triangle(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 n)
+        {
+            var facing = Cross(p1 - p0, p2 - p0);
+            var front = facing.X * n.X + facing.Y * n.Y + facing.Z * n.Z >= 0;
+            var a = Add(p0, n, 0, 0); var b = Add(p1, n, 1, 0); var c = Add(p2, n, 0.5f, 1);
+            if (front) Tri(a, b, c); else Tri(a, c, b);
         }
 
         /// <summary>A quad whose winding is chosen so that it faces along n.</summary>

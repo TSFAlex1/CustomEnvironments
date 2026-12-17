@@ -1,0 +1,25 @@
+{
+  "$schema": "./environment.schema.json",
+  "formatVersion": 1,
+  "id": "{{id}}",
+  "name": "{{name}}",
+  "author": "{{author}}",
+  "version": "1.0.0",
+  "description": "An empty room: a floor and nothing else.",
+  "materials": {
+    "floor": {
+      "type": "solid",
+      "color": "#1c2030",
+      "smoothness": 0.5
+    }
+  },
+  "objects": [
+    {
+      "id": "floor",
+      "type": "plane",
+      "material": "floor",
+      "position": [0, -0.75, 20],
+      "size": [10, 44]
+    }
+  ]
+}

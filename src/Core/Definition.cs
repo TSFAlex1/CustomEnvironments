@@ -13,7 +13,7 @@ namespace CustomEnvironments.Core
         public const string MapReferenceFile = "customenvironment.json";
 
         /// <summary>Names an environment may list in "requires".</summary>
-        public static readonly string[] Features = { "textures", "objMeshes", "movementEvents", "groupLights" };
+        public static readonly string[] Features = { "textures", "objMeshes", "movementEvents", "groupLights", "litMaterials", "mirrors", "directionalLights", "selectors" };
     }
 
     /// <summary>Limits applied to every environment, because maps are downloaded from strangers.</summary>
@@ -55,9 +55,13 @@ namespace CustomEnvironments.Core
         }
     }
 
-    public enum ShapeType { Group, Box, Quad, Plane, Cylinder, Sphere, Ring, Mesh }
+    public enum ShapeType { Group, Box, Quad, Plane, Cylinder, Sphere, Ring, Mesh, Disc, Cone, Torus, Capsule, Wedge, DirectionalLight }
 
-    public enum MaterialKind { Solid, Glow }
+    /// <summary>Whether the environment gets the mod's default light rig.</summary>
+    public enum LightingMode { Auto, Off }
+
+    /// <summary>Solid = the game's lit shader; Unlit = flat colour; Glow = bloom; Mirror = the game's mirror.</summary>
+    public enum MaterialKind { Solid, Unlit, Glow, Mirror }
 
     public sealed class MaterialDef
     {
@@ -67,7 +71,15 @@ namespace CustomEnvironments.Core
         public string Texture;                       // asset reference, may be null
         public float TilingX = 1, TilingY = 1;
         public float Glow = 1f;                      // bloom strength of glow materials, 0..1
-        public float Shading = 0.6f;                 // baked directional shading of solid materials, 0..1
+        public float Shading = 0.6f;                 // baked directional shading of unlit materials, 0..1
+        public float Metallic;                       // lit: 0..1
+        public float Smoothness = 0.35f;             // lit and mirror: 0..1
+        public float Reflections = 0.3f;             // mirror: how strongly it reflects, 0..2
+        public bool Specular = true;                 // lit: highlights from the lights
+        public ColorRef EmissionColor = ColorRef.FromRgba(Rgba.White);
+        public float Emission;                       // lit: self-lighting strength; 0 = none
+        public bool DoubleSided;
+        public bool IsLit => Kind == MaterialKind.Solid || Kind == MaterialKind.Mirror;
     }
 
     public sealed class LightDef
@@ -118,6 +130,8 @@ namespace CustomEnvironments.Core
         public Vec3 Scale = Vec3.One;
         public Vec3 Size = Vec3.One;                 // box / quad / plane
         public float Radius = 0.5f, TopRadius = -1f, Height = 1f, Thickness = 0.1f, Arc = 360f;
+        public float Intensity = 1f;                 // directionalLight without a "light" channel
+        public ColorRef Color = ColorRef.FromRgba(Rgba.White);   // same
         public int Segments = 24;
         public string Material;
         public string Mesh;
@@ -148,6 +162,7 @@ namespace CustomEnvironments.Core
     public sealed class EnvironmentDefinition
     {
         public int FormatVersion;
+        public readonly List<string> Requires = new List<string>();
         public string Id;
         public string Name;
         public string Author = "";
@@ -157,6 +172,8 @@ namespace CustomEnvironments.Core
         public readonly List<ObjectDef> Objects = new List<ObjectDef>();
         public readonly List<MovementEvent> Events = new List<MovementEvent>();
         public float EventLoopBeats;                 // > 0 : repeat Events every N beats
+        public LightingMode Lighting = LightingMode.Auto;
+        public readonly List<ObjectDef> AutoLights = new List<ObjectDef>();   // the default light rig, when it is used
 
         public IEnumerable<ObjectDef> AllObjects()
         {

@@ -39,12 +39,19 @@ namespace CustomEnvironments.Game
         internal static Selection Resolve(BeatmapLevel level, string characteristic, string difficulty)
         {
             var folder = MapFolder(level);
-            var selection = Resolve(Library, folder, characteristic, difficulty);
+            var selection = Resolve(Library, folder, characteristic, difficulty, level?.levelID);
             selection.LevelId = level?.levelID;
             return selection;
         }
 
-        internal static Selection Resolve(Library library, string mapFolder, string characteristic, string difficulty)
+        /// <summary>True when the map asks for a custom environment (whether or not it is used).</summary>
+        internal static bool AsksForEnvironment(BeatmapLevel level, string characteristic, string difficulty)
+        {
+            var folder = MapFolder(level);
+            return folder != null && MapReference.Read(folder, characteristic, difficulty, new Problems()) != null;
+        }
+
+        internal static Selection Resolve(Library library, string mapFolder, string characteristic, string difficulty, string levelId = null)
         {
             var selection = new Selection();
             var settings = library.Settings;
@@ -54,7 +61,14 @@ namespace CustomEnvironments.Game
             var request = mapFolder == null ? null : MapReference.Read(mapFolder, characteristic, difficulty, problems);
             string mapProblem = problems.HasErrors ? problems.FirstError : null;
 
-            if (request != null && !settings.AllowMapEnvironments)
+            var turnedOffHere = false;
+            if (request != null && library.IsMapDisabled(levelId))
+            {
+                selection.Message = "Custom environment turned off for this map.";
+                request = null;
+                turnedOffHere = true;
+            }
+            else if (request != null && !settings.AllowMapEnvironments)
             {
                 selection.Message = "This map has a custom environment; map environments are turned off.";
                 request = null;
@@ -120,7 +134,7 @@ namespace CustomEnvironments.Game
             }
 
             // The player's own pick fills in when the map asked for nothing.
-            if (request == null && !problems.HasErrors && selection.Environment == null
+            if (request == null && !turnedOffHere && !problems.HasErrors && selection.Environment == null
                 && settings.UseSelectedEnvironment && !string.IsNullOrEmpty(settings.SelectedEnvironment))
             {
                 var installed = Usable(library, settings.SelectedEnvironment);

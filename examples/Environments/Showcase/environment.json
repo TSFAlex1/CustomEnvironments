@@ -1,0 +1,357 @@
+{
+  "formatVersion": 1,
+  "id": "example.showcase",
+  "name": "Material Showcase",
+  "author": "Custom Environments",
+  "version": "1.0.0",
+  "description": "Every material and shape on one mirror floor, lit by directional lights that follow the song.",
+  "requires": [
+    "textures",
+    "litMaterials",
+    "mirrors",
+    "directionalLights"
+  ],
+  "materials": {
+    "mirror": {
+      "type": "mirror",
+      "color": "#26324a",
+      "reflections": 0.6,
+      "smoothness": 0.9
+    },
+    "steel": {
+      "type": "solid",
+      "color": "#C8CCD8",
+      "metallic": 0.9,
+      "smoothness": 0.8
+    },
+    "clay": {
+      "type": "solid",
+      "color": "#B86A4A",
+      "smoothness": 0.1,
+      "specular": false
+    },
+    "gloss": {
+      "type": "solid",
+      "color": "#3A6CFF",
+      "smoothness": 0.95
+    },
+    "ember": {
+      "type": "solid",
+      "color": "#401008",
+      "emission": 1.6,
+      "emissionColor": "#FF6A2A"
+    },
+    "tiled": {
+      "type": "solid",
+      "color": "#FFFFFF",
+      "texture": "textures/grid.png",
+      "tiling": [2, 2],
+      "smoothness": 0.5
+    },
+    "flat": {
+      "type": "unlit",
+      "color": "#FFD24A",
+      "shading": 0.5
+    },
+    "neon": {
+      "type": "glow",
+      "color": "#FFFFFF",
+      "glow": 0.9
+    }
+  },
+  "objects": [
+    {
+      "id": "floor",
+      "type": "plane",
+      "material": "mirror",
+      "position": [0, -0.75, 36],
+      "size": [16, 76]
+    },
+    {
+      "id": "key",
+      "type": "directionalLight",
+      "rotation": [50, -20, 0],
+      "position": [0, 8, 10],
+      "color": "@white",
+      "intensity": 1.5
+    },
+    {
+      "id": "fillLeft",
+      "type": "directionalLight",
+      "rotation": [25, 55, 0],
+      "position": [-6, 5, 12],
+      "light": {
+        "channel": "leftLasers",
+        "intensity": 2.2,
+        "idleIntensity": 1.0,
+        "idleColor": "@color0"
+      }
+    },
+    {
+      "id": "fillRight",
+      "type": "directionalLight",
+      "rotation": [25, -55, 0],
+      "position": [6, 5, 12],
+      "light": {
+        "channel": "rightLasers",
+        "intensity": 2.2,
+        "idleIntensity": 1.0,
+        "idleColor": "@color1"
+      }
+    },
+    {
+      "id": "backLight",
+      "type": "directionalLight",
+      "rotation": [20, 180, 0],
+      "position": [0, 6, 50],
+      "light": {
+        "channel": "backLights",
+        "intensity": 1.6,
+        "idleIntensity": 0.7,
+        "idleColor": "@white"
+      }
+    },
+    {
+      "id": "sphereL",
+      "type": "sphere",
+      "material": "steel",
+      "position": [-3.6, 0.35, 8],
+      "radius": 0.9,
+      "tags": [
+        "showpiece"
+      ]
+    },
+    {
+      "id": "sphereR",
+      "type": "sphere",
+      "material": "ember",
+      "position": [3.6, 0.35, 8],
+      "radius": 0.9,
+      "tags": [
+        "showpiece"
+      ]
+    },
+    {
+      "id": "torusL",
+      "type": "torus",
+      "material": "gloss",
+      "position": [-3.6, 0.9, 16],
+      "radius": 0.8,
+      "thickness": 0.35,
+      "segments": 32,
+      "tags": [
+        "showpiece"
+      ],
+      "rotation": [0, 0, 0]
+    },
+    {
+      "id": "torusR",
+      "type": "torus",
+      "material": "tiled",
+      "position": [3.6, 0.9, 16],
+      "radius": 0.8,
+      "thickness": 0.35,
+      "segments": 32,
+      "tags": [
+        "showpiece"
+      ],
+      "rotation": [0, 0, 0]
+    },
+    {
+      "id": "coneL",
+      "type": "cone",
+      "material": "clay",
+      "position": [-3.6, 0.35, 24],
+      "radius": 0.8,
+      "height": 2.2,
+      "segments": 24,
+      "tags": [
+        "showpiece"
+      ]
+    },
+    {
+      "id": "coneR",
+      "type": "cone",
+      "material": "flat",
+      "position": [3.6, 0.35, 24],
+      "radius": 0.8,
+      "height": 2.2,
+      "segments": 24,
+      "tags": [
+        "showpiece"
+      ]
+    },
+    {
+      "id": "capsuleL",
+      "type": "capsule",
+      "material": "ember",
+      "position": [-3.6, 0.35, 32],
+      "radius": 0.5,
+      "height": 2.4,
+      "segments": 24,
+      "tags": [
+        "showpiece"
+      ]
+    },
+    {
+      "id": "capsuleR",
+      "type": "capsule",
+      "material": "steel",
+      "position": [3.6, 0.35, 32],
+      "radius": 0.5,
+      "height": 2.4,
+      "segments": 24,
+      "tags": [
+        "showpiece"
+      ]
+    },
+    {
+      "id": "wedgeL",
+      "type": "wedge",
+      "material": "tiled",
+      "position": [-3.6, 0.35, 40],
+      "size": [1.6, 1.2, 2.4],
+      "tags": [
+        "showpiece"
+      ],
+      "rotation": [0, 0, 0]
+    },
+    {
+      "id": "wedgeR",
+      "type": "wedge",
+      "material": "gloss",
+      "position": [3.6, 0.35, 40],
+      "size": [1.6, 1.2, 2.4],
+      "tags": [
+        "showpiece"
+      ],
+      "rotation": [0, 0, 0]
+    },
+    {
+      "id": "cylinderL",
+      "type": "cylinder",
+      "material": "flat",
+      "position": [-3.6, 0.35, 48],
+      "radius": 0.6,
+      "height": 2.2,
+      "segments": 24,
+      "tags": [
+        "showpiece"
+      ]
+    },
+    {
+      "id": "cylinderR",
+      "type": "cylinder",
+      "material": "steel",
+      "position": [3.6, 0.35, 48],
+      "radius": 0.6,
+      "height": 2.2,
+      "segments": 24,
+      "tags": [
+        "showpiece"
+      ]
+    },
+    {
+      "id": "boxL",
+      "type": "box",
+      "material": "steel",
+      "position": [-3.6, 0.35, 56],
+      "size": [1.4, 1.4, 1.4],
+      "tags": [
+        "showpiece"
+      ]
+    },
+    {
+      "id": "boxR",
+      "type": "box",
+      "material": "gloss",
+      "position": [3.6, 0.35, 56],
+      "size": [1.4, 1.4, 1.4],
+      "tags": [
+        "showpiece"
+      ]
+    },
+    {
+      "id": "discL",
+      "type": "disc",
+      "material": "gloss",
+      "position": [-3.6, -0.7, 64],
+      "radius": 1.0,
+      "segments": 32,
+      "tags": [
+        "showpiece"
+      ]
+    },
+    {
+      "id": "discR",
+      "type": "disc",
+      "material": "clay",
+      "position": [3.6, -0.7, 64],
+      "radius": 1.0,
+      "segments": 32,
+      "tags": [
+        "showpiece"
+      ]
+    },
+    {
+      "id": "halo",
+      "type": "torus",
+      "material": "neon",
+      "position": [0, 4.2, 40],
+      "radius": 4.5,
+      "thickness": 0.16,
+      "segments": 48,
+      "light": {
+        "channel": "centerLights",
+        "idleIntensity": 0.3,
+        "idleColor": "@color0"
+      },
+      "reactions": [
+        {
+          "on": "ringRotation",
+          "mode": "step",
+          "rotate": [0, 0, 90],
+          "durationSeconds": 1.4
+        }
+      ]
+    },
+    {
+      "id": "posts",
+      "type": "box",
+      "material": "neon",
+      "position": [-7.5, 1.5, 10],
+      "size": [0.15, 4.5, 0.15],
+      "repeat": {
+        "count": 8,
+        "offset": [0, 0, 8]
+      },
+      "tags": [
+        "posts"
+      ],
+      "light": {
+        "channel": "backLights",
+        "idleIntensity": 0.2,
+        "delayPerIndexSeconds": 0.05
+      }
+    },
+    {
+      "id": "postsRight",
+      "type": "box",
+      "material": "neon",
+      "position": [7.5, 1.5, 10],
+      "size": [0.15, 4.5, 0.15],
+      "repeat": {
+        "count": 8,
+        "offset": [0, 0, 8]
+      },
+      "tags": [
+        "posts"
+      ],
+      "light": {
+        "channel": "backLights",
+        "idleIntensity": 0.2,
+        "delayPerIndexSeconds": 0.05
+      }
+    }
+  ]
+}

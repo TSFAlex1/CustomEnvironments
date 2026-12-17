@@ -221,6 +221,8 @@ namespace CustomEnvironments
 
             var mode = Path.Combine(UnityGame.UserDataPath, "CustomEnvironments", "selftest-mode.txt");
             if (File.Exists(mode) && File.ReadAllText(mode).Trim() == "sweep") { yield return Sweep(); yield break; }
+            if (File.Exists(mode) && File.ReadAllText(mode).Trim() == "explore") { yield return Explore(); yield break; }
+            if (File.Exists(mode) && File.ReadAllText(mode).Trim() == "lab") { yield return Lab(); yield break; }
 
             // The environment panel.
             var menu = First<MainMenuViewController>();
@@ -329,13 +331,13 @@ namespace CustomEnvironments
             // Problems a player can run into, checked without starting a level.
             Log("--- problem handling");
             var scratch = Path.Combine(folder, "maps");
-            void Case(string name, string request, string definition = null)
+            void Case(string name, string request, string definition = null, string levelId = null)
             {
                 var map = Path.Combine(scratch, name);
                 Directory.CreateDirectory(map);
                 File.WriteAllText(Path.Combine(map, "customenvironment.json"), request.Replace('\'', '"'));
                 if (definition != null) File.WriteAllText(Path.Combine(map, "environment.json"), definition.Replace('\'', '"'));
-                var result = Session.Resolve(Session.Library, map, "Standard", "Easy");
+                var result = Session.Resolve(Session.Library, map, "Standard", "Easy", levelId);
                 Log(name + ": " + result.Status + " | " + (result.Message ?? "(no message)"));
             }
             Case("missing", "{'environment':'gone.bsenv'}");
@@ -351,6 +353,10 @@ namespace CustomEnvironments
             settings.AllowMapEnvironments = false;
             Case("maps-off", "{'fallbackId':'example.starter'}");
             settings.AllowMapEnvironments = allow;
+            Session.Library.SetMapDisabled("custom_level_selftest", true);
+            Case("map-skipped", "{'fallbackId':'example.starter'}", null, "custom_level_selftest");
+            Case("other-map-still-used", "{'fallbackId':'example.starter'}", null, "custom_level_other");
+            Session.Library.SetMapDisabled("custom_level_selftest", false);
 
             // The message a player sees when the map's file is missing.
             Log("--- level with a missing environment file");
@@ -395,6 +401,184 @@ namespace CustomEnvironments
             }
             File.WriteAllText(Path.Combine(folder, "visible-" + label + ".txt"), text.ToString());
             return left;
+        }
+
+        static string Value(object v)
+        {
+            if (v == null) return "null";
+            if (v is UnityEngine.Object o) return o == null ? "destroyed" : o.GetType().Name + ":" + o.name;
+            if (v is LayerMask mask) return "layers 0x" + mask.value.ToString("x");
+            if (v is string || v.GetType().IsPrimitive || v.GetType().IsEnum || v is Vector2 || v is Vector3 || v is Vector4 || v is Color || v is Rect) return v.ToString();
+            if (v is IEnumerable many && !(v is string)) return "[" + string.Join(", ", many.Cast<object>().Take(6).Select(Value)) + "]";
+            return v.GetType().Name;
+        }
+
+        static void Fields(object target, StringBuilder text, string indent)
+        {
+            for (var t = target.GetType(); t != null && t != typeof(MonoBehaviour) && t != typeof(ScriptableObject) && t != typeof(object); t = t.BaseType)
+                foreach (var f in t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                    try { text.Append(indent).Append(f.FieldType.Name).Append(' ').Append(f.Name).Append(" = ").Append(Value(f.GetValue(target))).Append('\n'); } catch { }
+        }
+
+        static void DumpMaterial(Material m, StringBuilder text)
+        {
+            var shader = m.shader;
+            text.Append("  material ").Append(m.name).Append(" | shader ").Append(shader.name).Append(" | queue ").Append(m.renderQueue)
+                .Append(" | keywords ").Append(string.Join(" ", m.shaderKeywords)).Append('\n');
+            for (var i = 0; i < shader.GetPropertyCount(); i++)
+            {
+                var name = shader.GetPropertyName(i);
+                string value;
+                switch (shader.GetPropertyType(i))
+                {
+                    case UnityEngine.Rendering.ShaderPropertyType.Color: value = m.GetColor(name).ToString(); break;
+                    case UnityEngine.Rendering.ShaderPropertyType.Vector: value = m.GetVector(name).ToString(); break;
+                    case UnityEngine.Rendering.ShaderPropertyType.Texture: value = m.GetTexture(name) == null ? "none" : m.GetTexture(name).name; break;
+                    default: value = m.GetFloat(name).ToString("0.###"); break;
+                }
+                text.Append("      ").Append(name).Append(" = ").Append(value).Append('\n');
+            }
+        }
+
+        static void DumpGame(string label)
+        {
+            var text = new StringBuilder();
+            foreach (var type in new[] { typeof(Mirror), typeof(MirrorRendererSO), typeof(DirectionalLight), typeof(LightManager) })
+            {
+                text.Append("TYPE ").Append(type.FullName).Append(" : ").Append(type.BaseType?.Name).Append('\n');
+                foreach (var m in type.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                    text.Append("   ").Append(m.IsStatic ? "static " : "").Append(m.ReturnType.Name).Append(' ').Append(m.Name).Append('(')
+                        .Append(string.Join(", ", m.GetParameters().Select(x => x.ParameterType.Name + " " + x.Name))).Append(")\n");
+                foreach (var f in type.GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                    text.Append("   field ").Append(f.IsStatic ? "static " : "").Append(f.FieldType.Name).Append(' ').Append(f.Name).Append('\n');
+            }
+            text.Append("pipeline: ").Append(UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline?.GetType().Name ?? "built-in").Append('\n');
+            foreach (var l in Resources.FindObjectsOfTypeAll<DirectionalLight>().Where(l => l.gameObject.scene.IsValid()))
+            {
+                text.Append("DirectionalLight ").Append(l.transform.root.name).Append("/").Append(l.name).Append(" enabled ").Append(l.isActiveAndEnabled)
+                    .Append(" color ").Append(l.color).Append(" intensity ").Append(l.intensity).Append(" radius ").Append(l.radius)
+                    .Append(" pos ").Append(l.transform.position.ToString("0.0")).Append(" fwd ").Append(l.transform.forward.ToString("0.00")).Append('\n');
+            }
+            foreach (var l in Resources.FindObjectsOfTypeAll<LightManager>().Where(l => l.gameObject.scene.IsValid()))
+            {
+                text.Append("LightManager ").Append(l.transform.root.name).Append("/").Append(l.name).Append(" enabled ").Append(l.isActiveAndEnabled).Append('\n');
+                Fields(l, text, "    ");
+            }
+            foreach (var m in Resources.FindObjectsOfTypeAll<Mirror>().Where(m => m.gameObject.scene.IsValid()))
+            {
+                var path = m.name;
+                for (var t = m.transform.parent; t != null; t = t.parent) path = t.name + "/" + path;
+                text.Append("Mirror ").Append(m.gameObject.scene.name).Append(" | ").Append(path).Append(" | layer ").Append(m.gameObject.layer)
+                    .Append(" | pos ").Append(m.transform.position.ToString("0.0")).Append(" scale ").Append(m.transform.lossyScale.ToString("0.0"))
+                    .Append(" | enabled ").Append(m.isActiveAndEnabled).Append('\n');
+                Fields(m, text, "    ");
+                var field = AccessTools.Field(typeof(Mirror), "_mirrorMaterial");
+                if (field?.GetValue(m) is Material mm) DumpMaterial(mm, text);
+                var rend = AccessTools.Field(typeof(Mirror), "_mirrorRenderer")?.GetValue(m);
+                if (rend != null) { text.Append("  renderer asset:\n"); Fields(rend, text, "      "); }
+                var mf = m.GetComponent<MeshFilter>();
+                text.Append("  mesh ").Append(mf?.sharedMesh?.name).Append(" bounds ").Append(mf?.sharedMesh?.bounds.size.ToString("0.0")).Append('\n');
+            }
+            var layers = new SortedDictionary<int, int>();
+            foreach (var r in Resources.FindObjectsOfTypeAll<Renderer>())
+                if (r.gameObject.scene.IsValid() && r.gameObject.scene.name.EndsWith("Environment", StringComparison.Ordinal) && r.gameObject.scene.name != "MenuEnvironment")
+                { layers.TryGetValue(r.gameObject.layer, out var n); layers[r.gameObject.layer] = n + 1; }
+            text.Append("layers of the vanilla environment renderers: ").Append(string.Join(", ", layers.Select(p => p.Key + " (" + LayerMask.LayerToName(p.Key) + "): " + p.Value))).Append('\n');
+            var seen = new HashSet<Material>();
+            foreach (var r in Resources.FindObjectsOfTypeAll<Renderer>())
+            {
+                if (!r.gameObject.scene.IsValid() || r.gameObject.scene.name == "MainMenu" || r.gameObject.scene.name == "GameInit") continue;
+                if (r.sharedMaterial == null || !seen.Add(r.sharedMaterial)) continue;
+                var path = r.name;
+                for (var t = r.transform.parent; t != null; t = t.parent) path = t.name + "/" + path;
+                text.Append("RENDERER ").Append(r.gameObject.scene.name).Append(" | ").Append(path).Append(" | ").Append(r.GetType().Name).Append(" | layer ").Append(r.gameObject.layer).Append('\n');
+                DumpMaterial(r.sharedMaterial, text);
+            }
+            File.WriteAllText(Path.Combine(folder, "explore-" + label + ".txt"), text.ToString());
+        }
+
+        IEnumerator Explore()
+        {
+            DumpShaders("menu");
+            foreach (var id in new[] { "100Bills", "BalearicPumping", "Breezer", "FitBeat", "Cathedral" })
+            {
+                var level = BuiltIn(id);
+                if (level == null) continue;
+                StartLevel(level, level.GetBeatmapKeys().First());
+                yield return InLevel();
+                yield return new WaitForSecondsRealtime(2);
+                DumpGame(id);
+                Window("explore-" + id);
+                yield return ToMenu();
+            }
+        }
+
+        /// <summary>Plays the environments listed in lab-envs.txt on a built-in level and takes screenshots, for looking at them.</summary>
+        IEnumerator Lab()
+        {
+            var ids = File.ReadAllLines(Path.Combine(UnityGame.UserDataPath, "CustomEnvironments", "lab-envs.txt")).Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+            var level = BuiltIn("100Bills");
+            var key = level.GetBeatmapKeys().First();
+            Session.Library.Settings.UseSelectedEnvironment = true;
+            foreach (var so in Resources.FindObjectsOfTypeAll<ScriptableObject>().Where(o => o.GetType().Name == "MainSettingsModelSO" || o.GetType().Name.Contains("MirrorRendererGraphicsSettings")))
+            {
+                var text = new StringBuilder();
+                text.Append(so.GetType().FullName).Append('\n');
+                foreach (var f in so.GetType().GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+                    if (f.Name.IndexOf("irror", StringComparison.OrdinalIgnoreCase) >= 0 || so.GetType().Name.Contains("Mirror"))
+                    {
+                        var v = f.GetValue(so);
+                        text.Append("  ").Append(f.FieldType.Name).Append(' ').Append(f.Name).Append(" = ").Append(Value(v));
+                        var inner = v?.GetType().GetField("_value", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public) ?? v?.GetType().GetField("value");
+                        if (inner != null) text.Append(" [value ").Append(Value(inner.GetValue(v))).Append(']');
+                        text.Append('\n');
+                    }
+                if (so.GetType().Name.Contains("Mirror"))
+                {
+                    var presets = (IEnumerable)AccessTools.Field(so.GetType(), "_presets").GetValue(so);
+                    foreach (var preset in presets) { text.Append("  preset\n"); Fields(preset, text, "      "); }
+                    var renderer = Resources.FindObjectsOfTypeAll<MirrorRendererSO>().FirstOrDefault();
+                    if (renderer != null) { text.Append("  renderer asset\n"); Fields(renderer, text, "      "); }
+                }
+                File.AppendAllText(Path.Combine(folder, "settings-types.txt"), text.ToString());
+            }
+            foreach (var id in ids)
+            {
+                Session.Library.Settings.SelectedEnvironment = id;
+                StartLevel(level, key);
+                yield return InLevel();
+                if (GameplayEnvironment.Active == null) { Log(id + ": did not start (" + Session.Current?.Status + " " + Session.Current?.Message + ")"); yield return ToMenu(); continue; }
+                if (File.Exists(Path.Combine(UnityGame.UserDataPath, "CustomEnvironments", "lab-mirrors.txt"))) ForceMirrors();
+                yield return new WaitForSecondsRealtime(4);
+                Log(id + ": " + Session.Current?.Status + ", " + GameplayEnvironment.Active.ObjectCount + " objects, mirrors active " + ((System.Collections.ICollection)AccessTools.Property(AccessTools.AllTypes().First(t => t.Name == "Mirror"), "activeMirrors")?.GetValue(null))?.Count);
+                Window("lab-" + id);
+                yield return new WaitForSecondsRealtime(6);
+                Window("lab-" + id + "-later");
+                DumpGame("lab-" + id);
+                yield return ToMenu();
+            }
+            Session.Library.Settings.UseSelectedEnvironment = false;
+        }
+
+        /// <summary>Applies the "High" mirror preset in memory (the player's saved setting is not touched).</summary>
+        static void ForceMirrors()
+        {
+            var presets = Resources.FindObjectsOfTypeAll<ScriptableObject>().First(o => o.GetType().Name == "MirrorRendererGraphicsSettingsPresets");
+            var high = ((IEnumerable)AccessTools.Field(presets.GetType(), "_presets").GetValue(presets)).Cast<object>().ElementAt(3);
+            object Get(string name) => AccessTools.Field(high.GetType(), name).GetValue(high);
+            var rendererType = AccessTools.AllTypes().First(t => t.Name == "MirrorRendererSO");
+            var init = AccessTools.Method(rendererType, "Init");
+            var fields = high.GetType().GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            // The parameter order differs between game versions, so match them by name, then by type.
+            var args = init.GetParameters().Select(p =>
+            {
+                var f = fields.FirstOrDefault(x => string.Equals(x.Name.TrimStart('_'), p.Name.TrimStart('_'), StringComparison.OrdinalIgnoreCase))
+                        ?? fields.FirstOrDefault(x => x.FieldType == p.ParameterType);
+                return f.GetValue(high);
+            }).ToArray();
+            Log("mirror Init(" + string.Join(", ", init.GetParameters().Select(p => p.ParameterType.Name + " " + p.Name)) + ")");
+            foreach (var renderer in Resources.FindObjectsOfTypeAll(rendererType)) init.Invoke(renderer, args);
+            Log("forced the High mirror preset");
         }
 
         /// <summary>One built-in level per vanilla environment, listing whatever the mod failed to hide.</summary>

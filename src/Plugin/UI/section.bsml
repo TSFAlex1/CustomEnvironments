@@ -5,9 +5,17 @@
     <horizontal pref-width="90" bg="panel-top" pref-height="6" pad-left="3" pad-right="3">
       <text text="Custom Environments" font-size="4" font-style="Bold" align="Center" />
     </horizontal>
+    <horizontal spacing="2" pref-width="90" pref-height="7">
+      <toggle-setting text="Use map environments automatically" value="map-environments" on-change="set-map-environments" apply-on-change="true" pref-width="62"
+                      hover-hint="When a map asks for a custom environment, load it. Turn off to always get the game's own environment." />
+      <button text="Browse" on-click="browse" pref-width="24" pref-height="7" />
+    </horizontal>
     <horizontal spacing="2" pref-width="90">
-      <text id="status" text="" font-size="3" align="Left" overflow-mode="Ellipsis" pref-width="62" pref-height="8" word-wrapping="true" />
-      <button text="Browse" on-click="browse" pref-width="24" pref-height="8" />
+      <text id="status" text="" font-size="3" align="Left" overflow-mode="Ellipsis" pref-width="90" pref-height="6" word-wrapping="true" />
+    </horizontal>
+    <horizontal spacing="2" pref-width="90" pref-height="7" active="~show-skip">
+      <toggle-setting text="Turn off for this map" value="skip-map" on-change="set-skip-map" apply-on-change="true" pref-width="90"
+                      hover-hint="Play this map in its normal environment, without its custom one." />
     </horizontal>
   </vertical>
 
@@ -35,13 +43,11 @@
         </vertical>
       </horizontal>
       <horizontal spacing="2">
-        <toggle-setting text="Map environments" value="map-environments" on-change="set-map-environments" apply-on-change="true" pref-width="56"
-                        hover-hint="Load the environment a map asks for" />
         <toggle-setting text="Use my pick" value="use-selected" on-change="set-use-selected" apply-on-change="true" pref-width="56"
                         hover-hint="Use your chosen environment on maps that do not ask for one" />
+        <toggle-setting text="Mod enabled" value="mod-enabled" on-change="set-mod-enabled" apply-on-change="true" pref-width="56" />
       </horizontal>
       <horizontal spacing="2">
-        <toggle-setting text="Mod enabled" value="mod-enabled" on-change="set-mod-enabled" apply-on-change="true" pref-width="56" />
         <button text="Reload files" on-click="reload" pref-width="28" pref-height="7" />
         <button text="Close" on-click="close" pref-width="28" pref-height="7" />
       </horizontal>

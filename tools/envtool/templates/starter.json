@@ -1,0 +1,65 @@
+{
+  "$schema": "./environment.schema.json",
+  "formatVersion": 1,
+  "id": "{{id}}",
+  "name": "{{name}}",
+  "author": "{{author}}",
+  "version": "1.0.0",
+  "description": "Floor, light posts that follow the back lights, and an orb that pulses to the rings.",
+  "materials": {
+    "floor": {
+      "type": "solid",
+      "color": "#222838"
+    },
+    "glow": {
+      "type": "glow",
+      "color": "#ffffff"
+    }
+  },
+  "objects": [
+    {
+      "id": "floor",
+      "type": "plane",
+      "material": "floor",
+      "position": [0, -0.75, 20],
+      "size": [10, 44]
+    },
+    {
+      "id": "posts",
+      "type": "box",
+      "material": "glow",
+      "position": [-4.5, 1, 6],
+      "size": [0.2, 3, 0.2],
+      "repeat": {
+        "count": 6,
+        "offset": [0, 0, 5]
+      },
+      "light": {
+        "channel": "backLights",
+        "idleIntensity": 0.35
+      },
+      "tags": [
+        "posts"
+      ]
+    },
+    {
+      "id": "orb",
+      "type": "sphere",
+      "material": "glow",
+      "position": [3.5, 2, 12],
+      "radius": 0.7,
+      "light": {
+        "channel": "ringLights",
+        "idleIntensity": 0.4,
+        "idleColor": "@color0"
+      },
+      "reactions": [
+        {
+          "on": "ringRotation",
+          "mode": "pulse",
+          "scale": [1.6, 1.6, 1.6]
+        }
+      ]
+    }
+  ]
+}

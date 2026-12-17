@@ -1,0 +1,123 @@
+{
+  "$schema": "./environment.schema.json",
+  "formatVersion": 1,
+  "id": "{{id}}",
+  "name": "{{name}}",
+  "author": "{{author}}",
+  "version": "1.0.0",
+  "description": "Rings, lasers, rails and a sun: every light channel in one scene.",
+  "requires": [
+    "textures"
+  ],
+  "materials": {
+    "floor": {
+      "type": "solid",
+      "color": "#ffffff",
+      "texture": "textures/grid.png",
+      "tiling": [4, 16],
+      "smoothness": 0.6
+    },
+    "glow": {
+      "type": "glow",
+      "color": "#ffffff"
+    }
+  },
+  "objects": [
+    {
+      "id": "floor",
+      "type": "plane",
+      "material": "floor",
+      "position": [0, -0.75, 20],
+      "size": [10, 44]
+    },
+    {
+      "id": "posts",
+      "type": "box",
+      "material": "glow",
+      "position": [-4.5, 1, 6],
+      "size": [0.2, 3, 0.2],
+      "repeat": {
+        "count": 6,
+        "offset": [0, 0, 5]
+      },
+      "light": {
+        "channel": "backLights",
+        "idleIntensity": 0.35
+      },
+      "tags": [
+        "posts"
+      ]
+    },
+    {
+      "id": "rings",
+      "type": "ring",
+      "material": "glow",
+      "position": [0, 2.5, 26],
+      "radius": 4,
+      "thickness": 0.15,
+      "repeat": {
+        "count": 5,
+        "offset": [0, 0, 4]
+      },
+      "light": {
+        "channel": "ringLights",
+        "idleIntensity": 0.35
+      },
+      "reactions": [
+        {
+          "on": "ringRotation",
+          "mode": "step",
+          "perIndexRotate": [0, 0, 12]
+        }
+      ]
+    },
+    {
+      "id": "left-lasers",
+      "type": "box",
+      "material": "glow",
+      "position": [-6, 0.5, 30],
+      "size": [0.1, 0.1, 40],
+      "rotation": [0, 0, 25],
+      "repeat": {
+        "count": 4,
+        "offset": [0, 0.7, 0],
+        "rotate": [0, 0, 10]
+      },
+      "light": {
+        "channel": "leftLasers",
+        "idleIntensity": 0.3,
+        "idleColor": "@color0"
+      }
+    },
+    {
+      "id": "right-lasers",
+      "type": "box",
+      "material": "glow",
+      "position": [6, 0.5, 30],
+      "size": [0.1, 0.1, 40],
+      "rotation": [0, 0, -25],
+      "repeat": {
+        "count": 4,
+        "offset": [0, 0.7, 0],
+        "rotate": [0, 0, -10]
+      },
+      "light": {
+        "channel": "rightLasers",
+        "idleIntensity": 0.3,
+        "idleColor": "@color1"
+      }
+    },
+    {
+      "id": "sun",
+      "type": "disc",
+      "material": "glow",
+      "position": [0, 7, 60],
+      "radius": 7,
+      "rotation": [-90, 0, 0],
+      "light": {
+        "channel": "centerLights",
+        "idleIntensity": 0.5
+      }
+    }
+  ]
+}

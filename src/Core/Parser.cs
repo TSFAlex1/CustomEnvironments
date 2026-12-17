@@ -44,7 +44,7 @@ namespace CustomEnvironments.Core
         {
             var root = ReadObject(json, Format.DefinitionFile, problems);
             if (root == null) return null;
-            Known(root, "", problems, "formatVersion", "id", "name", "author", "version", "description", "requires", "materials", "objects", "events", "eventLoopBeats");
+            Known(root, "", problems, "$schema", "formatVersion", "id", "name", "author", "version", "description", "requires", "materials", "objects", "events", "eventLoopBeats", "lighting");
 
             var def = new EnvironmentDefinition { FormatVersion = (int)Number(root, "formatVersion", 0, "", problems) };
             if (def.FormatVersion < 1) { problems.Error("formatVersion", "is required (current version is " + Format.Version + ")"); return null; }
@@ -55,8 +55,11 @@ namespace CustomEnvironments.Core
             }
             if (root["requires"] is JArray requires)
                 foreach (var feature in requires.Select(t => t.Type == JTokenType.String ? (string)t : t.ToString()))
+                {
+                    def.Requires.Add(feature);
                     if (!Format.Features.Contains(feature))
                         problems.Error("requires", "needs the feature '" + feature + "' which this version of the mod does not have. Update Custom Environments.");
+                }
 
             def.Id = Text(root, "id", null, "", problems);
             if (def.Id == null || !IdPattern.IsMatch(def.Id) || def.Id.Contains(".."))
@@ -66,6 +69,9 @@ namespace CustomEnvironments.Core
             def.Version = Text(root, "version", "1.0.0", "", problems);
             def.Description = Text(root, "description", "", "", problems);
             def.EventLoopBeats = Math.Max(0, Number(root, "eventLoopBeats", 0, "", problems));
+            var lighting = Text(root, "lighting", "auto", "", problems);
+            if (lighting == "off") def.Lighting = LightingMode.Off;
+            else if (lighting != "auto") problems.Warn("lighting", "must be \"auto\" or \"off\"; using \"auto\"");
 
             if (root["materials"] is JObject materials)
                 foreach (var p in materials.Properties())
@@ -79,6 +85,7 @@ namespace CustomEnvironments.Core
 
             if (root["events"] != null) def.Events.AddRange(Events(root["events"], "events", problems));
             CheckTargets(def, def.Events, "events", problems);
+            AddAutoLights(def);
             return def;
         }
 
@@ -93,7 +100,7 @@ namespace CustomEnvironments.Core
                 problems.Warn(file, "uses events format " + version + " which is newer than this mod; the events are ignored");
                 return new List<MovementEvent>();
             }
-            Known(root, file, problems, "formatVersion", "events");
+            Known(root, file, problems, "$schema", "formatVersion", "events");
             if (root["events"] == null) { problems.Warn(file, "has no \"events\" array"); return new List<MovementEvent>(); }
             return Events(root["events"], file + ".events", problems);
         }
@@ -106,28 +113,79 @@ namespace CustomEnvironments.Core
             foreach (var e in events)
             {
                 if (e.Target == null || !reported.Add(e.Target)) continue;
-                var known = e.Target.StartsWith("#", StringComparison.Ordinal)
-                    ? tags.Contains(e.Target.Substring(1))
-                    : ids.Contains(Regex.Replace(e.Target, @"\[\d+\]$", ""));
-                if (!known) problems.Warn(where, "no object matches the target '" + e.Target + "'; those events do nothing");
+                var selector = Selector.Parse(e.Target, out var error);
+                if (selector == null) { problems.Warn(where, "the target '" + e.Target + "' " + error + "; those events do nothing"); continue; }
+                foreach (var unknown in selector.Unknown(ids, tags).Distinct())
+                    problems.Warn(where, "no object matches '" + unknown + "' in the target '" + e.Target + "'" + (selector.Unknown(ids, tags).Count() > 1 ? "" : "; those events do nothing"));
             }
+        }
+
+        /// <summary>
+        /// Lit materials are black without lights, so an environment that has none gets a small default rig:
+        /// a white key light and three lights that follow the left lasers, right lasers and back lights.
+        /// "lighting": "off" or any "directionalLight" object of its own turns this off.
+        /// </summary>
+        static void AddAutoLights(EnvironmentDefinition def)
+        {
+            if (def.Lighting == LightingMode.Off || !def.Materials.Values.Any(m => m.IsLit)) return;
+            if (def.AllObjects().Any(o => o.Type == ShapeType.DirectionalLight)) return;
+            ObjectDef Make(string id, Vec3 rotation, string token, float intensity, string channel)
+            {
+                var o = new ObjectDef
+                {
+                    Id = id, Type = ShapeType.DirectionalLight, Rotation = rotation, Position = new Vec3(0, 6, 12), Radius = 160,
+                    Color = new ColorRef { Token = token }, Intensity = intensity,
+                };
+                o.Tags.Add("auto-light");
+                if (channel != null)
+                {
+                    Channels.TryGetValue(channel, out var type);
+                    o.Light = new LightDef { Channel = channel, EventType = type, Intensity = intensity, IdleIntensity = intensity * 0.45f, IdleColor = new ColorRef { Token = token } };
+                }
+                return o;
+            }
+            def.AutoLights.Add(Make("_auto-key", new Vec3(52, -15, 0), "@white", 1.5f, null));
+            def.AutoLights.Add(Make("_auto-left", new Vec3(25, 55, 0), "@color0", 2.2f, "leftLasers"));
+            def.AutoLights.Add(Make("_auto-right", new Vec3(25, -55, 0), "@color1", 2.2f, "rightLasers"));
+            def.AutoLights.Add(Make("_auto-back", new Vec3(20, 180, 0), "@white", 1.6f, "backLights"));
         }
 
         static MaterialDef Material(string name, JObject m, string where, Problems problems)
         {
-            Known(m, where, problems, "type", "color", "texture", "tiling", "glow", "shading");
+            Known(m, where, problems, "type", "color", "texture", "tiling", "glow", "shading", "metallic", "smoothness", "reflections",
+                "specular", "emission", "emissionColor", "doubleSided");
             var def = new MaterialDef { Name = name };
             var type = Text(m, "type", "solid", where, problems);
-            if (type == "glow") def.Kind = MaterialKind.Glow;
-            else if (type != "solid") problems.Warn(where + ".type", "unknown material type '" + type + "', using \"solid\"");
+            switch (type)
+            {
+                case "solid": def.Kind = MaterialKind.Solid; break;
+                case "unlit": def.Kind = MaterialKind.Unlit; break;
+                case "glow": def.Kind = MaterialKind.Glow; break;
+                case "mirror": def.Kind = MaterialKind.Mirror; break;
+                default: problems.Warn(where + ".type", "unknown material type '" + type + "', using \"solid\""); break;
+            }
             if (m["color"] != null) def.Color = Color(m["color"], where + ".color", def.Color, problems);
             def.Texture = Text(m, "texture", null, where, problems);
-            if (def.Texture != null && def.Kind == MaterialKind.Glow)
-                problems.Warn(where + ".texture", "glow materials are a single colour; the texture is not used");
+            if (def.Texture != null && (def.Kind == MaterialKind.Glow || def.Kind == MaterialKind.Mirror))
+                problems.Warn(where + ".texture", (def.Kind == MaterialKind.Glow ? "glow" : "mirror") + " materials do not use a texture");
             if (m["tiling"] is JArray t && t.Count == 2) { def.TilingX = Float(t[0], where + ".tiling", problems); def.TilingY = Float(t[1], where + ".tiling", problems); }
             else if (m["tiling"] != null) problems.Error(where + ".tiling", "must be [x, y]");
             def.Glow = Clamp01(Number(m, "glow", 1f, where, problems));
             def.Shading = Clamp01(Number(m, "shading", 0.6f, where, problems));
+            def.Metallic = Clamp01(Number(m, "metallic", 0f, where, problems));
+            def.Smoothness = Clamp01(Number(m, "smoothness", def.Kind == MaterialKind.Mirror ? 0.9f : 0.35f, where, problems));
+            def.Reflections = Math.Max(0, Math.Min(2, Number(m, "reflections", 0.5f, where, problems)));
+            def.Specular = Bool(m, "specular", true, where, problems);
+            def.Emission = Math.Max(0, Math.Min(10, Number(m, "emission", 0f, where, problems)));
+            if (m["emissionColor"] != null) def.EmissionColor = Color(m["emissionColor"], where + ".emissionColor", def.EmissionColor, problems);
+            def.DoubleSided = Bool(m, "doubleSided", false, where, problems);
+
+            if (def.Kind != MaterialKind.Unlit && m["shading"] != null)
+                problems.Warn(where + ".shading", "only unlit materials use \"shading\"; lit materials are shaded by the lights");
+            if (def.Kind != MaterialKind.Mirror && m["reflections"] != null)
+                problems.Warn(where + ".reflections", "only mirror materials use \"reflections\"; use metallic and smoothness for solid materials");
+            if (def.Kind != MaterialKind.Solid && (m["metallic"] != null || m["specular"] != null || m["emission"] != null || m["emissionColor"] != null))
+                problems.Warn(where, "metallic, specular and emission only apply to \"solid\" materials");
             return def;
         }
 
@@ -140,7 +198,7 @@ namespace CustomEnvironments.Core
                 var at = where + "[" + i + "]";
                 if (!(array[i] is JObject o)) { problems.Error(at, "must be an object"); continue; }
                 Known(o, at, problems, "id", "type", "position", "rotation", "scale", "size", "radius", "topRadius", "height", "thickness",
-                    "arc", "segments", "material", "mesh", "visible", "tags", "light", "reactions", "repeat", "children");
+                    "arc", "segments", "material", "mesh", "visible", "tags", "light", "reactions", "repeat", "children", "intensity", "color");
 
                 var d = new ObjectDef { Id = Text(o, "id", null, at, problems) };
                 if (d.Id != null)
@@ -167,7 +225,9 @@ namespace CustomEnvironments.Core
                     d.Size = shape == ShapeType.Plane ? new Vec3(w, 1, h) : new Vec3(w, h, 1);
                 }
                 else d.Size = Vector(o, "size", Vec3.One, at, problems);
-                d.Radius = Number(o, "radius", 0.5f, at, problems);
+                d.Radius = Number(o, "radius", shape == ShapeType.DirectionalLight ? 120f : 0.5f, at, problems);
+                d.Intensity = Math.Max(0, Number(o, "intensity", 1f, at, problems));
+                if (o["color"] != null) d.Color = Color(o["color"], at + ".color", d.Color, problems);
                 d.TopRadius = Number(o, "topRadius", -1f, at, problems);
                 d.Height = Number(o, "height", 1f, at, problems);
                 d.Thickness = Number(o, "thickness", 0.1f, at, problems);
@@ -178,12 +238,14 @@ namespace CustomEnvironments.Core
                 d.Mesh = Text(o, "mesh", null, at, problems);
 
                 if (shape == ShapeType.Mesh && d.Mesh == null) problems.Error(at, "a mesh object needs \"mesh\": \"path/to/model.obj\"");
-                if (shape != ShapeType.Group)
+                if (shape != ShapeType.Group && shape != ShapeType.DirectionalLight)
                 {
                     if (d.Material == null) problems.Error(at, "needs a \"material\"");
                     else if (!def.Materials.ContainsKey(d.Material)) problems.Error(at, "uses the material '" + d.Material + "' which is not defined");
                 }
 
+                if (shape == ShapeType.DirectionalLight && d.Material != null)
+                    problems.Warn(at, "a directionalLight has no material; \"material\" is ignored");
                 if (o["tags"] is JArray tags) d.Tags.AddRange(tags.Select(t => t.ToString()));
                 if (o["light"] != null) d.Light = Light(o["light"], at + ".light", problems);
                 if (o["reactions"] is JArray reactions)

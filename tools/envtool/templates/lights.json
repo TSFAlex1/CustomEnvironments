@@ -1,0 +1,78 @@
+{
+  "$schema": "./environment.schema.json",
+  "formatVersion": 1,
+  "id": "{{id}}",
+  "name": "{{name}}",
+  "author": "{{author}}",
+  "version": "1.0.0",
+  "description": "Your own lights. Left and right lasers colour the room, the back light follows back lights.",
+  "requires": [
+    "directionalLights",
+    "litMaterials"
+  ],
+  "materials": {
+    "floor": {
+      "type": "solid",
+      "color": "#2a2f3f",
+      "smoothness": 0.6
+    },
+    "statue": {
+      "type": "solid",
+      "color": "#d8d8e0",
+      "metallic": 0.3,
+      "smoothness": 0.6
+    }
+  },
+  "objects": [
+    {
+      "id": "floor",
+      "type": "plane",
+      "material": "floor",
+      "position": [0, -0.75, 20],
+      "size": [10, 44]
+    },
+    {
+      "id": "statue",
+      "type": "capsule",
+      "material": "statue",
+      "position": [5, 1, 16],
+      "radius": 1,
+      "height": 4
+    },
+    {
+      "id": "key",
+      "type": "directionalLight",
+      "rotation": [52, -15, 0],
+      "position": [0, 6, 12],
+      "radius": 160,
+      "intensity": 1.2,
+      "color": "@white"
+    },
+    {
+      "id": "left",
+      "type": "directionalLight",
+      "rotation": [25, 55, 0],
+      "position": [0, 6, 12],
+      "radius": 160,
+      "light": {
+        "channel": "leftLasers",
+        "intensity": 2.2,
+        "idleIntensity": 0.8,
+        "idleColor": "@color0"
+      }
+    },
+    {
+      "id": "right",
+      "type": "directionalLight",
+      "rotation": [25, -55, 0],
+      "position": [0, 6, 12],
+      "radius": 160,
+      "light": {
+        "channel": "rightLasers",
+        "intensity": 2.2,
+        "idleIntensity": 0.8,
+        "idleColor": "@color1"
+      }
+    }
+  ]
+}

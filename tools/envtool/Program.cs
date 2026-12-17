@@ -1,173 +1,130 @@
-// envtool: validate, package and check custom environments with the same code the mod uses.
+// envtool: validate, preview, package and install custom environments with the same code the mod uses.
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.IO.Compression;
 using System.Linq;
-using CustomEnvironments.Core;
 using Newtonsoft.Json.Linq;
 
 static class Program
 {
-    const string Usage = @"envtool - Custom Environments creator tool
+    sealed class Command
+    {
+        public string Name, Args, Summary, Detail;
+        public string[] Aliases = new string[0];
+        public Func<Options, int> Run;
+    }
 
-  envtool validate <folder | file.bsenv>     check an environment
-  envtool pack <folder> [output.bsenv]       validate, then package a folder
-  envtool check-map <map folder>             check what a map will load for each difficulty
+    static readonly List<Command> Commands = new List<Command>
+    {
+        new Command { Name = "new", Args = "<name>", Summary = "create a new environment from a template", Run = Files.New,
+            Detail = "Options: --template empty|starter|lit|mirror|lights|neon   --author <name>   --id <id>   --dir <parent folder>   --force\n  Example: envtool new \"Neon Tunnel\" --template mirror" },
+        new Command { Name = "templates", Summary = "list the templates for 'new'", Run = Files.TemplateList },
+        new Command { Name = "validate", Args = "<folder|file.bsenv|*>...", Summary = "check environments; fails on errors", Aliases = new[] { "check", "lint" }, Run = Inspect.Validate,
+            Detail = "Several paths or wildcards are fine. A folder that holds environments is checked entry by entry.\n  Options: --strict (warnings fail too)   --assets <folder>   --json" },
+        new Command { Name = "info", Args = "<environment>", Summary = "objects, materials, light channels, cost, features used", Aliases = new[] { "inspect", "stats" }, Run = Inspect.Info },
+        new Command { Name = "targets", Args = "<environment>", Summary = "every id and #tag a movement event can target", Run = Inspect.Targets },
+        new Command { Name = "preview", Args = "<environment> [out.png]", Summary = "render a picture without starting the game", Aliases = new[] { "render" }, Run = Preview.Run,
+            Detail = "Options: --out <png>   --width 1280 --height 720   --fov 70   --camera x,y,z   --look x,y,z   --beat <n>\n  A software approximation: no bloom, mirrors are drawn dark and glossy." },
+        new Command { Name = "pack", Args = "<folder> [output.bsenv]", Summary = "validate, then package a folder into a .bsenv", Run = Files.Pack,
+            Detail = "Options: --out <file>   --install (also copy into the game)   --no-validate   --assets <folder>" },
+        new Command { Name = "unpack", Args = "<file.bsenv> [folder]", Summary = "extract a package so you can edit it", Run = Files.Unpack, Detail = "Options: --out <folder>   --force" },
+        new Command { Name = "install", Args = "<folder|file.bsenv>...", Summary = "put environments into the game's CustomEnvironments folder", Run = x => Files.Install(x),
+            Detail = "Folders are validated and packed first; an older copy with the same id is replaced.\n  Options: --game <folder>   --dry-run" },
+        new Command { Name = "uninstall", Args = "<id|name>", Summary = "remove an installed environment", Aliases = new[] { "remove" }, Run = Files.Uninstall, Detail = "Options: --game <folder>   --dry-run" },
+        new Command { Name = "list", Summary = "what is installed in the game, and whether it works", Aliases = new[] { "ls" }, Run = Files.List, Detail = "Options: --game <folder>   --json" },
+        new Command { Name = "check-map", Args = "<map folder>", Summary = "check what a map will load for each difficulty", Run = Inspect.CheckMap },
+        new Command { Name = "add-to-map", Args = "<map folder> <environment>", Summary = "bundle an environment into a map and write customenvironment.json", Run = Files.AddToMap,
+            Detail = "Options: --events <file in the map>   --fallback <installed id>   --force (replace an existing customenvironment.json)" },
+        new Command { Name = "watch", Args = "<folder>", Summary = "re-check every time you save; --install keeps the game updated", Run = Tools.Watch },
+        new Command { Name = "format", Args = "<folder|file.json>...", Summary = "tidy environment and events JSON", Aliases = new[] { "fmt" }, Run = Inspect.FormatFiles, Detail = "Options: --check (only report)" },
+        new Command { Name = "texture", Args = "<kind> [out.png]", Summary = "make a tileable texture: grid, checker, stripes, dots, noise, gradient", Run = Files.Texture,
+            Detail = "Options: --size 256   --color #RRGGBB   --color2 #RRGGBB   --seed 1   --out <png>" },
+        new Command { Name = "schema", Args = "[folder|file]", Summary = "write the JSON schema for editor completion", Run = Tools.Schema },
+        new Command { Name = "doctor", Summary = "find out why something does not work", Run = Tools.Doctor },
+        new Command { Name = "config", Args = "[key value]", Summary = "remember your game folder, assets folder, author and strict mode", Run = Tools.Config },
+        new Command { Name = "open", Args = "[environments|assets|logs]", Summary = "open a game folder in Explorer", Run = Tools.OpenFolder },
+        new Command { Name = "setup", Summary = "make plain 'envtool' work in any terminal (adds it to your user PATH)", Run = Tools.Setup,
+            Detail = "Copies envtool to %LOCALAPPDATA%\\CustomEnvironments\\bin and adds that folder to your user PATH. Nothing else is changed.\n  Options: --remove (undo)   --check   --dry-run" },
+    };
 
-Options:
-  --assets <folder>   your CustomEnvironments/Assets folder, for shared: and assets: files
-  --strict            treat warnings as failures";
-
-    static string assets;
-    static bool strict;
+    const string Global = @"Global options:
+  --json        machine-readable output          --quiet, -q   only errors
+  --verbose, -v more detail                      --no-color    plain text
+  --strict, -s  warnings count as failures       --game <dir>  Beat Saber folder (or BEAT_SABER_DIR, or: envtool config game <dir>)
+  --assets <dir> shared assets folder            --version     print the version        --help, -h";
 
     static int Main(string[] args)
     {
-        var rest = new List<string>();
-        for (var i = 0; i < args.Length; i++)
-        {
-            if (args[i] == "--assets" && i + 1 < args.Length) assets = args[++i];
-            else if (args[i] == "--strict") strict = true;
-            else rest.Add(args[i]);
-        }
-        if (rest.Count < 2) { Console.WriteLine(Usage); return 2; }
+        Options options;
+        try { options = Options.Parse(args); }
+        catch (UsageException e) { Console.Error.WriteLine("envtool: " + e.Message); Console.Error.WriteLine("Try: envtool --help"); return 2; }
+        Out.Setup(options);
+        Game.Config = ToolConfig.Load();
+
         try
         {
-            switch (rest[0])
-            {
-                case "validate": return Validate(rest[1]) ? 0 : 1;
-                case "pack": return Pack(rest[1], rest.Count > 2 ? rest[2] : null);
-                case "check-map": return CheckMap(rest[1]);
-                default: Console.WriteLine(Usage); return 2;
-            }
+            if (options.Flag("version")) { Console.WriteLine("envtool " + Tools.Version); return 0; }
+            if (options.Args.Count == 0) { Help(null); return options.Flag("help") ? 0 : 2; }
+            var name = options.Args[0].ToLowerInvariant();
+            options.Args.RemoveAt(0);
+            if (name == "help") { Help(options.Args.FirstOrDefault()); return 0; }
+            var command = Commands.FirstOrDefault(c => c.Name == name || c.Aliases.Contains(name));
+            if (command == null) { Console.Error.WriteLine("envtool: unknown command '" + name + "'." + Suggest(name)); return 2; }
+            if (options.Flag("help")) { Help(command.Name); return 0; }
+            return command.Run(options);
         }
-        catch (Exception e)
+        catch (UsageException e)
+        {
+            Console.Error.WriteLine("envtool: " + e.Message);
+            if (e.ShowHelp) Console.Error.WriteLine("Try: envtool help");
+            return 2;
+        }
+        catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException || e is System.IO.InvalidDataException || e is Newtonsoft.Json.JsonException)
         {
             Console.Error.WriteLine("envtool: " + e.Message);
             return 1;
         }
-    }
-
-    static bool Passed(Problems problems) => !problems.HasErrors && (!strict || problems.All.Count == 0);
-
-    static void Print(Problems problems)
-    {
-        foreach (var p in problems.All) Console.WriteLine("  " + p);
-    }
-
-    static bool Validate(string path, bool bundledWithMap = false, IEnumerable<MovementEvent> events = null)
-    {
-        var env = EnvironmentLoader.Load(Path.GetFullPath(path), assets, bundledWithMap);
-        if (env.Ok)
+        catch (Exception e)
         {
-            var scene = new SceneModel(env.Definition);
-            EnvironmentLoader.CheckNoteLane(scene, env.Problems);
-            // Building the animation catches anything that only fails at run time.
-            var song = SongEvents.Demo(120);
-            var animator = new Animator(env.Definition, scene, song, new Palette(), events);
-            var states = new NodeState[scene.Nodes.Count];
-            for (var t = 0f; t < 120; t += 1.7f) animator.Evaluate(t, states);
-            Console.WriteLine(env.Definition.Name + " (" + env.Definition.Id + " " + env.Definition.Version + "): "
-                + scene.Nodes.Count + " objects, " + env.Textures.Count + " textures, " + env.Meshes.Count + " meshes");
-        }
-        Print(env.Problems);
-        var passed = Passed(env.Problems);
-        Console.WriteLine(passed ? "OK" : "FAILED");
-        return passed;
-    }
-
-    static int Pack(string folder, string output)
-    {
-        folder = Path.GetFullPath(folder).TrimEnd('\\', '/');
-        if (!Directory.Exists(folder)) { Console.Error.WriteLine("Not a folder: " + folder); return 1; }
-        if (!Validate(folder)) return 1;
-        output = Path.GetFullPath(output ?? folder + Format.PackageExtension);
-        if (output.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-        {
-            Console.Error.WriteLine("Write the package outside the folder that is being packed.");
+            Console.Error.WriteLine("envtool: unexpected error: " + e.Message);
+            if (options.Flag("verbose")) Console.Error.WriteLine(e);
             return 1;
         }
-
-        // Only what the mod can read goes in, so editor files do not end up in map downloads.
-        var allowed = new[] { ".json", ".png", ".jpg", ".jpeg", ".obj", ".txt", ".md" };
-        var files = Directory.GetFiles(folder, "*", SearchOption.AllDirectories)
-            .Where(f => allowed.Contains(Path.GetExtension(f).ToLowerInvariant()))
-            .OrderBy(f => f, StringComparer.Ordinal).ToList();
-        var temp = output + ".tmp";
-        using (var zip = new ZipArchive(File.Create(temp), ZipArchiveMode.Create))
-        {
-            foreach (var file in files)
-            {
-                var entry = zip.CreateEntry(file.Substring(folder.Length + 1).Replace('\\', '/'), CompressionLevel.Optimal);
-                // A fixed date gives the same bytes for the same content.
-                entry.LastWriteTime = new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero);
-                using (var target = entry.Open())
-                using (var source = File.OpenRead(file))
-                    source.CopyTo(target);
-            }
-        }
-        if (File.Exists(output)) File.Delete(output);
-        File.Move(temp, output);
-        Console.WriteLine("Packed " + files.Count + " files into " + output);
-        return 0;
     }
 
-    static int CheckMap(string mapFolder)
+    static string Suggest(string name)
     {
-        mapFolder = Path.GetFullPath(mapFolder);
-        var infoPath = Path.Combine(mapFolder, "Info.dat");
-        if (!File.Exists(infoPath)) { Console.Error.WriteLine("No Info.dat in " + mapFolder); return 1; }
-        var info = JObject.Parse(File.ReadAllText(infoPath));
+        var best = Commands.SelectMany(c => new[] { c.Name }.Concat(c.Aliases)).OrderBy(n => Distance(n, name)).First();
+        return Distance(best, name) <= 3 ? " Did you mean '" + best + "'?" : " Try: envtool help";
+    }
 
-        var difficulties = new List<(string characteristic, string difficulty)>();
-        foreach (var set in info["_difficultyBeatmapSets"] as JArray ?? new JArray())
-            foreach (var map in set["_difficultyBeatmaps"] as JArray ?? new JArray())
-                difficulties.Add(((string)set["_beatmapCharacteristicName"], (string)map["_difficulty"]));
-        foreach (var map in info["difficultyBeatmaps"] as JArray ?? new JArray())
-            difficulties.Add(((string)map["characteristic"], (string)map["difficulty"]));
-        if (difficulties.Count == 0) { Console.Error.WriteLine("Info.dat lists no difficulties"); return 1; }
+    static int Distance(string a, string b)
+    {
+        var d = new int[a.Length + 1, b.Length + 1];
+        for (var i = 0; i <= a.Length; i++) d[i, 0] = i;
+        for (var j = 0; j <= b.Length; j++) d[0, j] = j;
+        for (var i = 1; i <= a.Length; i++)
+            for (var j = 1; j <= b.Length; j++)
+                d[i, j] = Math.Min(Math.Min(d[i - 1, j] + 1, d[i, j - 1] + 1), d[i - 1, j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+        return d[a.Length, b.Length];
+    }
 
-        var failed = false;
-        var done = new HashSet<string>();
-        foreach (var (characteristic, difficulty) in difficulties)
+    static void Help(string topic)
+    {
+        if (topic != null)
         {
-            var problems = new Problems();
-            var request = MapReference.Read(mapFolder, characteristic, difficulty, problems);
-            Console.WriteLine();
-            Console.WriteLine(characteristic + " / " + difficulty + ": " + (request == null ? "no custom environment" :
-                (request.Environment ?? "installed " + request.FallbackId) + (request.Events == null ? "" : " + " + request.Events)));
-            Print(problems);
-            failed |= !Passed(problems);
-            if (request == null || !done.Add(request.Environment + "|" + request.Events)) continue;
-
-            var events = new List<MovementEvent>();
-            var eventProblems = new Problems();
-            if (request.Events != null)
-            {
-                using (var folder = new FolderSource(mapFolder))
-                {
-                    var bytes = folder.Read(request.Events, Limits.MaxJsonBytes);
-                    if (bytes == null) eventProblems.Error(request.Events, "the file does not exist in the map folder");
-                    else events = Parser.ParseEventsFile(EnvironmentLoader.Utf8(bytes), request.Events, eventProblems);
-                }
-            }
-            if (request.Environment != null)
-            {
-                var path = MapReference.Locate(mapFolder, request.Environment, out var missing);
-                if (path == null) { Console.WriteLine("  error: " + missing); failed = true; }
-                else
-                {
-                    failed |= !Validate(path, true, events);
-                    var env = EnvironmentLoader.Load(path, assets, true);
-                    if (env.Definition != null) Parser.CheckTargets(env.Definition, events, request.Events, eventProblems);
-                }
-            }
-            Print(eventProblems);
-            failed |= !Passed(eventProblems);
+            var c = Commands.FirstOrDefault(x => x.Name == topic || x.Aliases.Contains(topic));
+            if (c == null) { Console.WriteLine("No command '" + topic + "'."); return; }
+            Console.WriteLine("envtool " + c.Name + (c.Args == null ? "" : " " + c.Args) + "\n  " + c.Summary);
+            if (c.Aliases.Length > 0) Console.WriteLine("  Also: " + string.Join(", ", c.Aliases));
+            if (c.Detail != null) Console.WriteLine("  " + c.Detail);
+            Console.WriteLine("\n" + Global);
+            return;
         }
-        Console.WriteLine();
-        Console.WriteLine(failed ? "FAILED" : "OK");
-        return failed ? 1 : 0;
+        Console.WriteLine("envtool " + Tools.Version + " - Custom Environments creator tool\n");
+        Console.WriteLine("Usage: envtool <command> [options]\n");
+        Console.WriteLine(Out.Table(Commands.Select(c => new[] { c.Name + (c.Args == null ? "" : " " + c.Args), c.Summary })));
+        Console.WriteLine("\n" + Global);
+        Console.WriteLine("\nStart here:   envtool new \"My Environment\"   then   envtool preview my-environment   envtool watch my-environment --install");
+        Console.WriteLine("`envtool help <command>` shows details. Run `envtool setup` once so you do not need .\\ in front.");
     }
 }

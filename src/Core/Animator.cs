@@ -19,7 +19,7 @@ namespace CustomEnvironments.Core
     {
         public readonly List<SceneNode> Nodes = new List<SceneNode>();
 
-        public SceneModel(EnvironmentDefinition def) { Add(def.Objects, -1, "", 0); }
+        public SceneModel(EnvironmentDefinition def) { Add(def.Objects, -1, "", 0); Add(def.AutoLights, -1, "", 0); }
 
         void Add(List<ObjectDef> objects, int parent, string prefix, int inherited)
         {
@@ -63,19 +63,13 @@ namespace CustomEnvironments.Core
             return p;
         }
 
-        /// <summary>"id", "id[3]" or "#tag".</summary>
+        readonly Dictionary<string, Selector> selectors = new Dictionary<string, Selector>(StringComparer.Ordinal);
+
+        /// <summary>See Selector for the syntax. An invalid selector matches nothing.</summary>
         public IEnumerable<SceneNode> Match(string target)
         {
-            if (target.StartsWith("#", StringComparison.Ordinal))
-            {
-                var tag = target.Substring(1);
-                return Nodes.Where(n => n.Def.Tags.Contains(tag));
-            }
-            var bracket = target.IndexOf('[');
-            if (bracket < 0) return Nodes.Where(n => n.Def.Id == target);
-            var id = target.Substring(0, bracket);
-            if (!int.TryParse(target.Substring(bracket + 1).TrimEnd(']'), out var index)) return Enumerable.Empty<SceneNode>();
-            return Nodes.Where(n => n.Def.Id == id && n.RepeatIndex == index);
+            if (!selectors.TryGetValue(target, out var selector)) selectors[target] = selector = Selector.Parse(target, out _);
+            return selector == null ? Enumerable.Empty<SceneNode>() : Nodes.Where(selector.Matches);
         }
     }
 
@@ -470,6 +464,11 @@ namespace CustomEnvironments.Core
                     : song.TrySampleBasic(light.EventType, at, palette, out sample);
                 if (found) { s.Color = sample.Color; s.Intensity = sample.Intensity * light.Intensity; }
                 else { s.Color = light.IdleColor.Resolve(palette, boost); s.Intensity = light.IdleIntensity; }
+            }
+            else if (d.Type == ShapeType.DirectionalLight)
+            {
+                s.Color = d.Color.Resolve(palette, boost);
+                s.Intensity = d.Intensity;
             }
             else
             {

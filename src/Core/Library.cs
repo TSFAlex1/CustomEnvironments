@@ -25,6 +25,8 @@ namespace CustomEnvironments.Core
         [JsonProperty("useSelectedEnvironment")] public bool UseSelectedEnvironment;
         [JsonProperty("selectedEnvironment")] public string SelectedEnvironment = "";
         [JsonProperty("showMessages")] public bool ShowMessages = true;
+        /// <summary>Maps whose custom environment the player turned off (level ids). The map then uses its normal environment.</summary>
+        [JsonProperty("disabledMaps")] public List<string> DisabledMaps = new List<string>();
         [JsonProperty("environments")] public Dictionary<string, EnvironmentSettings> Environments = new Dictionary<string, EnvironmentSettings>();
     }
 
@@ -55,6 +57,16 @@ namespace CustomEnvironments.Core
         public InstalledEnvironment Find(string id) => id == null ? null : Installed.FirstOrDefault(e => e.Id == id);
 
         public bool IsEnabled(string id) => id == null || !Settings.Environments.TryGetValue(id, out var s) || s.Enabled;
+
+        public bool IsMapDisabled(string levelId) => levelId != null && Settings.DisabledMaps.Contains(levelId);
+
+        public void SetMapDisabled(string levelId, bool disabled)
+        {
+            if (levelId == null) return;
+            Settings.DisabledMaps.RemoveAll(x => x == levelId);
+            if (disabled && Settings.DisabledMaps.Count < 5000) Settings.DisabledMaps.Add(levelId);
+            Save();
+        }
 
         public void SetEnabled(string id, bool enabled)
         {

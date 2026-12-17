@@ -3,14 +3,37 @@
 An environment is a folder with an `environment.json` file, plus any images and `.obj` models it
 uses. You write it in a text editor. Every field is listed in [FORMAT.md](FORMAT.md).
 
-## 1. Start from an example
+Everything below uses **`envtool`**, the creator tool in the creator kit. Windows only runs a program from the
+current folder if you write `.\envtool`. Fix that once: in the folder that holds `envtool.exe` run
+`.\envtool setup`, open a new terminal, and from then on plain `envtool` works everywhere. `envtool help` lists every command.
+
+## 1. Start from a template or an example
+
+```powershell
+envtool new "My Place" --template mirror
+```
+
+creates `my-place/` with an `environment.json`, a README and a JSON schema (editors such as VS Code
+then complete and check your file as you type). Templates:
+
+| Template | Shows |
+|---|---|
+| `empty` | a floor and nothing else |
+| `starter` (default) | a floor, light posts and an orb that pulses to the rings |
+| `lit` | the game's lit shader: metal, glossy paint and a self-lit surface |
+| `mirror` | a real mirror floor with neon reflections |
+| `lights` | your own directional lights that follow the song |
+| `neon` | rings, lasers and a sun: every light channel, with a texture |
+
+There are also complete examples in `examples/Environments`:
 
 | Example | Shows |
 |---|---|
-| `examples/Environments/Starter` | 8 objects: a floor, a row of lit posts and a pulsing orb |
-| `examples/Environments/NeonHighway` | textures, an OBJ model, rings, spinning lasers, a loop of movement events |
+| `Starter` | 8 objects: a floor, a row of lit posts and a pulsing orb |
+| `Showcase` | every shape, six materials, four lights and a mirror floor |
+| `NeonHighway` | textures, an OBJ model, rings, spinning lasers, a loop of movement events |
 
-Copy `Starter`, give it a new `id` (for example `yourname.my-place`) and a `name`.
+Give your copy a new `id` (for example `yourname.my-place`) and a `name`. `envtool new` does that for you.
 
 ## 2. Think in these coordinates
 
@@ -26,20 +49,32 @@ The game's energy bar sits at `y = -0.6`, about 7 m ahead, and a floor at that h
 hides it (`Starter` uses `y = -0.75`). Keep solid things out of the note lane: within 1.5 m of the
 middle, between 0.4 and 2.5 m high, out to 20 m. The checker warns you about the note lane.
 
-## 3. Check it
+## 3. Check it and look at it
 
 ```powershell
-envtool validate path\to\MyPlace
+envtool validate my-place        # errors and warnings; --strict makes warnings fail
+envtool preview my-place         # writes my-place-preview.png without starting the game
+envtool info my-place            # object counts, materials, light channels, cost
+envtool targets my-place         # every id and #tag an event can aim at
 ```
 
 Errors stop the environment from loading. Warnings mean something will be ignored or looks wrong.
-`--strict` treats warnings as failures.
+`validate` also lists features you use but did not put in `requires`.
 
-## 4. Preview it in game
+`preview` is a quick software picture (`--camera 0,1.7,0 --look 0,2,40 --beat 8` change the view).
+It has no bloom and no real mirror. The game shows the truth.
 
-1. Copy the folder into `Beat Saber/CustomEnvironments/Environments`.
-2. In the game open **Environments → Custom Environments → Browse** and press **Reload files**.
-3. Select it and press **Preview**.
+## 4. See it in game
+
+```powershell
+envtool watch my-place --install
+```
+
+re-checks every time you save and keeps an up-to-date copy in your game's
+`CustomEnvironments/Environments` (the tool finds your game; use `--game <folder>` or
+`envtool config game <folder>` if it cannot). Then in the game open
+**Environments → Custom Environments → Browse**, press **Reload files**, select it and press
+**Preview**.
 
 **Preview reads the files again every time**, so the loop is: edit, save, Stop preview, Preview.
 It plays a made-up light show that uses every channel. Run the game with the `fpfc` launch option to
@@ -75,13 +110,19 @@ Give objects an `id` or `tags` so events can find them.
 
 ## 6. Put it in your map
 
-Package the folder:
+The quick way:
 
 ```powershell
-envtool pack path\to\MyPlace path\to\MyMap\my-place.bsenv
+envtool add-to-map path\to\MyMap my-place --events environment-events.json
 ```
 
-Add `customenvironment.json` to the map folder:
+validates the environment, packs it into the map folder and writes `customenvironment.json`. By hand:
+
+```powershell
+envtool pack my-place --out path\to\MyMap\my-place.bsenv
+```
+
+and add `customenvironment.json` to the map folder:
 
 ```json
 {
@@ -116,6 +157,38 @@ file are in it. An editor's export may leave out files it does not know.
   in the download.
 - You do not need to add any requirement to `Info.dat`. Without the mod the map plays normally.
 - Keep the download small: large textures are the usual cause.
+
+## Looks: lit materials, lights and mirrors
+
+- `solid` materials use the game's lit shader. Give them `metallic`, `smoothness` and `emission`.
+- Lit surfaces need light. You get a **default light rig** that follows the map's left, right and back
+  lights for free. Add your own `directionalLight` objects (even one) to take over.
+- A `mirror` material makes a real reflection. Use **one large plane**: only one mirror is drawn per
+  environment. Reflections show the neon and glow objects and everything on your scenery. Players with
+  Mirror quality Off see an ordinary lit surface instead.
+- Textured `solid` materials are flat-lit (tinted by the lights, no highlights): the game's lit shader
+  cannot take a texture.
+- Use `unlit` for a cheap flat colour that ignores lights, `glow` for bloom.
+- List what you use in `requires` (`litMaterials`, `mirrors`, `directionalLights`...). Players with an
+  older mod then get an update message instead of a wrong-looking scene.
+
+## Targets in events
+
+`rings`, `rings[3]`, `rings[2-5]`, `rings[even]`, `#left`, `type:box`, `*`, `a,b`, `a+b`, `!a`.
+Details in [FORMAT.md](FORMAT.md#targets).
+
+## Tools at a glance
+
+| Command | |
+|---|---|
+| `new`, `templates` | start a new environment |
+| `validate`, `info`, `targets`, `preview`, `format` | check, inspect and tidy |
+| `watch`, `install`, `uninstall`, `list`, `open` | work with your game |
+| `pack`, `unpack`, `add-to-map`, `check-map` | ship in a map |
+| `texture` | make a tileable grid, checker, stripes, dots, noise or gradient PNG |
+| `schema`, `config`, `doctor`, `setup` | editor support, settings, "why does it not work", PATH |
+
+Every command takes `--json` for scripts, `--quiet`, `--no-color` and `--help`.
 
 ## Making it run well
 

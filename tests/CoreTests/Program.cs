@@ -23,12 +23,19 @@ static class Program
             Parsing();
             Paths();
             Meshes();
+            Shapes();
+            Selectors();
+            Materials();
             Loading();
             MapRequests();
             LibraryFolder();
             Lights();
             Movement();
             Reactions();
+            Features();
+            ToolOptions();
+            ToolPath();
+            MapSwitch();
         }
         finally { Directory.Delete(temp, true); }
         Console.WriteLine(passed + " passed, " + failed + " failed");
@@ -126,7 +133,7 @@ static class Program
         (_, p) = Parse(Env("{'type':'box','material':'m','colour':'#ffffff','_note':'ok'}"));
         Check("unknown properties warn, _notes do not", p.All.Count == 1 && Says(p, Severity.Warning, "colour"));
         (_, p) = Parse(Json("{'formatVersion':1,'id':'x','materials':{'g':{'type':'glow','texture':'a.png'}},'objects':[]}"));
-        Check("a texture on a glow material warns", Says(p, Severity.Warning, "single colour"));
+        Check("a texture on a glow material warns", Says(p, Severity.Warning, "do not use a texture"));
         (_, p) = Parse(Env("{'repeat':{'count':500},'children':[{'repeat':{'count':500}}]}"));
         Check("the object limit counts repeats", Says(p, Severity.Error, "more than 4000"));
         (_, p) = Parse(Env("{'position':[0,1e300,0]}"));
@@ -150,6 +157,103 @@ static class Program
             catch (InvalidDataException) { tooBig = true; }
             Check("zip entries are size limited", tooBig);
         }
+    }
+
+    // The sign of (cross(b-a, c-a) . vertex normal) for the sphere is the engine convention; every shape must agree with it.
+    static float Facing(MeshData m)
+    {
+        float agree = 0, total = 0;
+        for (var i = 0; i < m.Triangles.Count; i += 3)
+        {
+            int a = m.Triangles[i], b = m.Triangles[i + 1], c = m.Triangles[i + 2];
+            var u = m.Positions[b] - m.Positions[a]; var v = m.Positions[c] - m.Positions[a];
+            var f = new Vec3(u.Y * v.Z - u.Z * v.Y, u.Z * v.X - u.X * v.Z, u.X * v.Y - u.Y * v.X);
+            var n = m.Normals[a] + m.Normals[b] + m.Normals[c];
+            var dot = f.X * n.X + f.Y * n.Y + f.Z * n.Z;
+            var lengths = (float)Math.Sqrt(f.X * f.X + f.Y * f.Y + f.Z * f.Z) * (float)Math.Sqrt(n.X * n.X + n.Y * n.Y + n.Z * n.Z);
+            if (lengths < 1e-9f) continue;              // degenerate triangle (a cone's tip)
+            total++;
+            if (dot / lengths > 0) agree++;
+        }
+        return total == 0 ? 0 : agree / total;
+    }
+
+    static void Shapes()
+    {
+        var reference = Facing(MeshData.Build(new ObjectDef { Type = ShapeType.Sphere, Segments = 16 }));
+        var sign = reference > 0.5f;
+        foreach (var type in new[] { ShapeType.Box, ShapeType.Quad, ShapeType.Plane, ShapeType.Cylinder, ShapeType.Sphere, ShapeType.Ring,
+            ShapeType.Disc, ShapeType.Cone, ShapeType.Torus, ShapeType.Capsule, ShapeType.Wedge })
+        {
+            var mesh = MeshData.Build(new ObjectDef { Type = type, Segments = 16, Size = new Vec3(2, 1, 3), Height = 2, Radius = 0.6f, Thickness = 0.2f });
+            var facing = Facing(mesh);
+            Check("shape " + type + " has geometry", mesh.VertexCount > 0 && mesh.Triangles.Count > 0 && mesh.Triangles.All(i => i >= 0 && i < mesh.VertexCount));
+            Check("shape " + type + " is wound the way the engine expects (" + facing.ToString("0.00") + ")", sign ? facing > 0.95f : facing < 0.05f);
+        }
+        var capsule = MeshData.Build(new ObjectDef { Type = ShapeType.Capsule, Radius = 0.5f, Height = 3, Segments = 16 });
+        Check("a capsule is as tall as asked", Near(capsule.Positions.Max(v => v.Y), 1.5f) && Near(capsule.Positions.Min(v => v.Y), -1.5f));
+        var torus = MeshData.Build(new ObjectDef { Type = ShapeType.Torus, Radius = 1, Thickness = 0.2f, Segments = 24 });
+        Check("a torus is as wide as asked", Near(torus.Positions.Max(v => v.X), 1.1f));
+    }
+
+    static void Selectors()
+    {
+        var (def, p) = Parse(Env(@"{'id':'pillar','type':'box','material':'m','tags':['wall','left'],'repeat':{'count':6}},
+            {'id':'beam','type':'cylinder','material':'m','tags':['wall']},{'id':'lamp','type':'sphere','material':'g','tags':['left']}"));
+        var model = new SceneModel(def);
+        int Count(string target) => model.Match(target).Count();
+        Check("selector: id", Count("beam") == 1 && Count("pillar") == 6);
+        Check("selector: id[3]", Count("pillar[3]") == 1 && model.Match("pillar[3]").First().RepeatIndex == 3);
+        Check("selector: id[2-4]", Count("pillar[2-4]") == 3);
+        Check("selector: id[4-]", Count("pillar[4-]") == 2);
+        Check("selector: even and odd", Count("pillar[even]") == 3 && Count("pillar[odd]") == 3);
+        Check("selector: *", Count("*") == 12 && Count("*,!type:directionalLight") == 8);
+        Check("selector: #tag", Count("#wall") == 7 && Count("#left") == 7);
+        Check("selector: type:", Count("type:box") == 6 && Count("type:Sphere") == 1);
+        Check("selector: union", Count("beam,lamp") == 2);
+        Check("selector: and", Count("#wall+#left") == 6 && Count("#wall+type:cylinder") == 1);
+        Check("selector: exclusion", Count("#wall,!pillar[0]") == 6 && Count("*,!#left") == 5);
+        Check("selector: spaces are fine", Count(" beam , lamp ") == 2);
+        Check("selector: an unknown name matches nothing", Count("ghost") == 0 && Count("#ghost") == 0);
+        foreach (var bad in new[] { "", "a,,b", "#", "pillar[x]", "pillar[3", "type:blob", "!pillar", "pillar[5-2]", "[3]" })
+            Check("selector refused: '" + bad + "'", Selector.Parse(bad, out var error) == null && error != null);
+
+        (_, p) = Parse(Env(@"{'id':'a','type':'box','material':'m','tags':['t']}", ",'events':[{'type':'move','beat':1,'target':'a,nope','to':[1,0,0]},{'type':'move','beat':1,'target':'#t,#zzz','to':[1,0,0]},{'type':'move','beat':1,'target':'a[x]','to':[1,0,0]}]"));
+        Check("a typo inside a selector warns by name", Says(p, Severity.Warning, "'nope'") && Says(p, Severity.Warning, "'#zzz'"));
+        Check("a malformed selector warns", Says(p, Severity.Warning, "a[x]"));
+    }
+
+    static void Materials()
+    {
+        var json = Json("{'formatVersion':1,'id':'m.test','materials':{'lit':{'metallic':0.5,'smoothness':0.8,'emission':2,'emissionColor':'@color1'},'flat':{'type':'unlit','shading':0.2},'mir':{'type':'mirror','color':'#aaccff','reflections':0.7},'g':{'type':'glow'}},'objects':[{'type':'box','material':'lit'}]}");
+        var (def, p) = Parse(json);
+        Check("lit material properties parse", !p.HasErrors && p.All.Count == 0 && def.Materials["lit"].Kind == MaterialKind.Solid && Near(def.Materials["lit"].Metallic, 0.5f)
+            && Near(def.Materials["lit"].Smoothness, 0.8f) && Near(def.Materials["lit"].Emission, 2f) && def.Materials["lit"].EmissionColor.Token == "@color1");
+        Check("material kinds parse", def.Materials["flat"].Kind == MaterialKind.Unlit && def.Materials["mir"].Kind == MaterialKind.Mirror && def.Materials["g"].Kind == MaterialKind.Glow);
+        Check("mirror defaults are glossy", Near(def.Materials["mir"].Smoothness, 0.9f));
+        Check("lit materials get the default light rig", def.AutoLights.Count == 4 && def.AutoLights.All(l => l.Type == ShapeType.DirectionalLight));
+
+        (def, p) = Parse(Json("{'formatVersion':1,'id':'m.test','lighting':'off','materials':{'lit':{}},'objects':[{'type':'box','material':'lit'}]}"));
+        Check("lighting off adds no lights", def.AutoLights.Count == 0 && !p.HasErrors);
+        (def, p) = Parse(Json("{'formatVersion':1,'id':'m.test','materials':{'lit':{}},'objects':[{'type':'box','material':'lit'},{'type':'directionalLight','rotation':[30,0,0],'color':'#ff0000','intensity':2}]}"));
+        Check("an environment with its own light gets no default rig", def.AutoLights.Count == 0 && !p.HasErrors && def.Objects[1].Type == ShapeType.DirectionalLight && Near(def.Objects[1].Intensity, 2f));
+        (def, p) = Parse(Json("{'formatVersion':1,'id':'m.test','materials':{'f':{'type':'unlit'},'g':{'type':'glow'}},'objects':[{'type':'box','material':'f'}]}"));
+        Check("unlit and glow environments need no lights", def.AutoLights.Count == 0);
+        (_, p) = Parse(Json("{'formatVersion':1,'id':'m.test','materials':{'lit':{'shading':0.3,'type':'glow','metallic':1}},'objects':[]}"));
+        Check("shading on a non-unlit material warns", Says(p, Severity.Warning, "shading"));
+        (_, p) = Parse(Json("{'formatVersion':1,'id':'m.test','lighting':'sideways','materials':{},'objects':[]}"));
+        Check("an unknown lighting mode warns", Says(p, Severity.Warning, "lighting"));
+
+        // The light rig reacts: the left light follows the left lasers.
+        (def, _) = Parse(json);
+        var model = new SceneModel(def);
+        var song = SongEvents.Demo(120);
+        var animator = new Animator(def, model, song, new Palette());
+        var states = new NodeState[model.Nodes.Count];
+        var left = model.Nodes.First(n => n.Def.Id == "_auto-left").Index;
+        var seen = new HashSet<float>();
+        for (var t = 0f; t < 30f; t += 0.25f) { animator.Evaluate(t, states); seen.Add((float)Math.Round(states[left].Intensity, 2)); }
+        Check("the default left light changes with the lasers", seen.Count > 1);
     }
 
     static void Meshes()
@@ -369,5 +473,56 @@ static class Program
         var lamps = Run(Env("{'id':'l','type':'box','material':'g','repeat':{'count':2},'light':{'channel':'centerLights','delayPerIndexSeconds':1,'idleIntensity':0.2,'idleColor':'#FFFFFF'}}"), lit);
         Check("idle light before the first event", Near(lamps(0)["l[0]"].Intensity, 0.2f) && Near(lamps(0)["l[0]"].Color, Rgba.White));
         Check("delayPerIndex ripples the light", Near(lamps(1.5f)["l[0]"].Intensity, 1) && Near(lamps(1.5f)["l[1]"].Intensity, 0.2f) && Near(lamps(2.5f)["l[1]"].Intensity, 1));
+    }
+
+    static void Features()
+    {
+        var def = Parser.ParseEnvironment(Env("{'id':'a','type':'box','material':'m','tags':['t']},{'id':'b','type':'directionalLight'}",
+            ",'materials':{'m':{'type':'mirror'}},'events':[{'beat':0,'target':'a,#t','type':'move','to':[0,0,0]},{'beat':1,'target':'id[1-2]','type':'move','to':[0,0,0]}]"), new Problems());
+        var used = FeatureScan.Used(def);
+        Check("feature scan finds mirrors, lights, selectors and events", used.SetEquals(new[] { "mirrors", "litMaterials", "directionalLights", "movementEvents", "selectors" }));
+        Check("feature scan reports what is not listed", FeatureScan.Missing(def, new[] { "mirrors" }).Count() == 4);
+        var plain = Parser.ParseEnvironment(Env("{'id':'a','type':'box','material':'m'}", ",'materials':{'m':{'type':'solid','smoothness':0.7}}"), new Problems());
+        Check("a plain solid material needs no feature", FeatureScan.Used(plain).Count == 0);
+    }
+
+    static void ToolOptions()
+    {
+        var o = Options.Parse(new[] { "pack", "folder", "--out", "x.bsenv", "-qs", "--assets=A", "--", "--weird" });
+        Check("options: values, flags, combined short flags, --name=value and --", o.Value("out") == "x.bsenv" && o.Flag("quiet") && o.Flag("strict")
+            && o.Value("assets") == "A" && o.Args.SequenceEqual(new[] { "pack", "folder", "--weird" }));
+        Check("options: numbers", Options.Parse(new[] { "--width", "320", "--beat", "-2.5" }).Int("width", 0) == 320
+            && Near(Options.Parse(new[] { "--beat", "-2.5" }).Float("beat", 0), -2.5f));
+        var threw = false;
+        try { Options.Parse(new[] { "--nope" }); } catch (UsageException) { threw = true; }
+        Check("options: unknown option is rejected", threw);
+        threw = false;
+        try { Options.Parse(new[] { "--out" }); } catch (UsageException) { threw = true; }
+        Check("options: missing value is rejected", threw);
+    }
+
+    static void ToolPath()
+    {
+        const string bin = @"C:\Users\me\AppData\Local\CustomEnvironments\bin";
+        Check("PATH add is idempotent", PathEdit.Add(@"C:\a;C:\b", bin) == @"C:\a;C:\b;" + bin && PathEdit.Add(@"C:\a;" + bin.ToUpperInvariant() + @"\", bin) == @"C:\a;" + bin.ToUpperInvariant() + @"\");
+        Check("PATH add works on an empty PATH", PathEdit.Add("", bin) == bin && PathEdit.Add(null, bin) == bin);
+        Check("PATH remove only removes ours", PathEdit.Remove(@"C:\a;" + bin + @";C:\b", bin) == @"C:\a;C:\b" && PathEdit.Remove(@"C:\a", bin) == @"C:\a");
+        Check("PATH contains is exact", PathEdit.Contains(@"C:\a;" + bin, bin) && !PathEdit.Contains(@"C:\a;" + bin + "2", bin));
+    }
+
+    static void MapSwitch()
+    {
+        var dir = Path.Combine(temp, "mapswitch");
+        var library = new Library(dir);
+        library.Refresh();
+        Check("map environments are used automatically by default", library.Settings.AllowMapEnvironments && library.Settings.Enabled && !library.IsMapDisabled("custom_level_X"));
+        library.SetMapDisabled("custom_level_X", true);
+        library.SetMapDisabled("custom_level_X", true);
+        Check("a map can be turned off, once", library.IsMapDisabled("custom_level_X") && library.Settings.DisabledMaps.Count == 1 && !library.IsMapDisabled("custom_level_Y"));
+        var again = new Library(dir);
+        again.Refresh();
+        Check("turning a map off is saved", again.IsMapDisabled("custom_level_X"));
+        again.SetMapDisabled("custom_level_X", false);
+        Check("a map can be turned back on", !again.IsMapDisabled("custom_level_X") && again.Settings.DisabledMaps.Count == 0);
     }
 }
